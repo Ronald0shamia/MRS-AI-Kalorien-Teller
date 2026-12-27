@@ -17,6 +17,9 @@ final class MRS_AICP_Plugin {
         // Plugin updates do not run the activation hook.
         if ( get_option( 'mrs_aicp_version' ) !== MRS_AICP_VERSION ) {
             MRS_AICP_Activator::activate();
+            // Removes the OpenAI entry including its stored key.
+            update_option( 'mrs_aicp_settings', MRS_AICP_Settings::get_all(), false );
+            delete_transient( 'mrs_aicp_models_openai' );
             update_option( 'mrs_aicp_version', MRS_AICP_VERSION );
         }
         add_action( 'mrs_aicp_cleanup_temporary_data', array( 'MRS_AICP_Usage', 'cleanup' ) );

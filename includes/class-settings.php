@@ -5,9 +5,9 @@ final class MRS_AICP_Settings {
     public static function defaults(): array {
         return array(
             'active_provider' => 'gemini',
-            'provider_order' => array( 'gemini', 'openai', 'claude' ),
+            'provider_order' => array( 'gemini', 'freeai', 'claude' ),
             'providers' => array(
-                'openai' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
+                'freeai' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
                 'gemini' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
                 'claude' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
             ),
@@ -37,7 +37,14 @@ final class MRS_AICP_Settings {
 
     public static function get_all(): array {
         $saved = get_option( 'mrs_aicp_settings', array() );
-        return wp_parse_args( is_array( $saved ) ? $saved : array(), self::defaults() );
+        $defaults = self::defaults();
+        $all      = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
+        // Settings from older versions: drop removed providers, add new ones.
+        $all['providers']      = array_replace( $defaults['providers'], array_intersect_key( (array) $all['providers'], $defaults['providers'] ) );
+        $order                 = array_map( static function ( $p ) { return 'openai' === $p ? 'freeai' : $p; }, (array) $all['provider_order'] );
+        $all['provider_order'] = array_values( array_unique( array_merge( array_intersect( $order, array_keys( self::PROVIDERS ) ), array_keys( self::PROVIDERS ) ) ) );
+        $all['active_provider'] = $all['provider_order'][0];
+        return $all;
     }
 
     public static function get( string $key, $default = null ) {
@@ -45,7 +52,7 @@ final class MRS_AICP_Settings {
         return $settings[ $key ] ?? $default;
     }
 
-    public const PROVIDERS = array( 'openai' => 'OpenAI', 'gemini' => 'Google Gemini', 'claude' => 'Anthropic Claude' );
+    public const PROVIDERS = array( 'gemini' => 'Google Gemini', 'freeai' => 'FreeAI (nur Tests)', 'claude' => 'Anthropic Claude' );
 
     /** Saves only the fields of one dashboard tab; all other settings stay untouched. */
     public static function save_section( string $section, array $input ): bool {

@@ -18,8 +18,8 @@ final class MRS_AICP_Providers {
             return new WP_Error( 'mrs_aicp_no_key', __( 'Kein API-Key gespeichert.', 'mrs-ai-calorie-plate' ) );
         }
         switch ( $provider ) {
-            case 'openai':
-                $url     = 'https://api.openai.com/v1/models';
+            case 'freeai':
+                $url     = 'https://www.freeai.com/api/v1/models';
                 $headers = array( 'Authorization' => 'Bearer ' . $key );
                 break;
             case 'gemini':

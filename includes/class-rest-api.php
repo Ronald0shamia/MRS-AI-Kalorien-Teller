@@ -32,7 +32,7 @@ final class MRS_AICP_REST_API {
     public function admin_config(): WP_REST_Response {
         $settings = MRS_AICP_Settings::get_all();
         $providers = array();
-        foreach ( array( 'openai', 'gemini', 'claude' ) as $provider ) {
+        foreach ( array_keys( MRS_AICP_Settings::PROVIDERS ) as $provider ) {
             $providers[ $provider ] = array(
                 'enabled' => ! empty( $settings['providers'][ $provider ]['enabled'] ),
                 'model' => $settings['providers'][ $provider ]['model'],

@@ -27,6 +27,11 @@ final class MRS_AICP_Analyzer {
             if ( empty( $row['enabled'] ) || '' === $key || '' === $row['model'] ) {
                 continue;
             }
+            // FreeAI's auto routes may pick a model that cannot see images and would invent values.
+            if ( 'freeai' === $provider && 0 === strpos( $row['model'], 'auto/' ) ) {
+                $skipped[] = 'FreeAI: ' . __( 'Auto-Routen sind gesperrt. Bitte ein Vision-Modell wählen.', 'mrs-ai-calorie-plate' );
+                continue;
+            }
             // Limits apply to all providers together and are checked before every attempt.
             $limit = MRS_AICP_Usage::limit_reached( $settings );
             if ( $limit ) {
@@ -55,13 +60,12 @@ final class MRS_AICP_Analyzer {
                 'contents' => array( array( 'parts' => array( array( 'text' => $prompt ), array( 'inline_data' => array( 'mime_type' => $mime, 'data' => $image ) ) ) ) ),
                 'generationConfig' => array( 'responseMimeType' => 'application/json' ),
             );
-        } elseif ( 'openai' === $provider ) {
-            $url     = 'https://api.openai.com/v1/chat/completions';
+        } elseif ( 'freeai' === $provider ) {
+            $url     = 'https://www.freeai.com/api/v1/chat/completions';
             $headers = array( 'Authorization' => 'Bearer ' . $key );
             $body    = array(
                 'model' => $model,
-                'max_completion_tokens' => self::MAX_OUTPUT,
-                'response_format' => array( 'type' => 'json_object' ),
+                'max_tokens' => 2 * self::MAX_OUTPUT,
                 'messages' => array( array( 'role' => 'user', 'content' => array(
                     array( 'type' => 'text', 'text' => $prompt ),
                     array( 'type' => 'image_url', 'image_url' => array( 'url' => "data:$mime;base64,$image" ) ),
@@ -99,7 +103,11 @@ final class MRS_AICP_Analyzer {
             $u          = $d['usageMetadata'] ?? array();
             $out['in']  = (int) ( $u['promptTokenCount'] ?? 0 );
             $out['out'] = (int) ( $u['candidatesTokenCount'] ?? 0 ) + (int) ( $u['thoughtsTokenCount'] ?? 0 );
-        } elseif ( 'openai' === $provider ) {
+        } elseif ( 'freeai' === $provider ) {
+            // FreeAI may silently switch models; such answers are rejected.
+            if ( ( $d['model'] ?? '' ) !== $model ) {
+                $out['error'] = __( 'FreeAI hat ein anderes Modell verwendet: ', 'mrs-ai-calorie-plate' ) . sanitize_text_field( $d['model'] ?? '?' );
+            }
             $out['text'] = (string) ( $d['choices'][0]['message']['content'] ?? '' );
             $out['in']   = (int) ( $d['usage']['prompt_tokens'] ?? 0 );
             $out['out']  = (int) ( $d['usage']['completion_tokens'] ?? 0 );
