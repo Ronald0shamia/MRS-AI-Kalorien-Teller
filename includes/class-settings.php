@@ -23,6 +23,13 @@ final class MRS_AICP_Settings {
             'default_language' => 'de_DE',
             'deficit_percent' => 15,
             'surplus_percent' => 5,
+            'daily_cost_limit' => '0',
+            'monthly_cost_limit' => '0',
+            'consent_required' => 1,
+            'consent_text_de' => 'Ich bin damit einverstanden, dass mein Foto und meine Angaben zur Analyse an einen KI-Anbieter übermittelt werden.',
+            'consent_text_en' => 'I agree that my photo and details are sent to an AI provider for analysis.',
+            'privacy_url' => '',
+            'log_retention_days' => 90,
             'meal_distribution' => array( 'breakfast' => 25, 'lunch' => 35, 'dinner' => 30, 'snack' => 10 ),
         );
     }
@@ -37,44 +44,75 @@ final class MRS_AICP_Settings {
         return $settings[ $key ] ?? $default;
     }
 
-    public static function save( array $input ): bool {
-        $current = self::get_all();
-        $clean = $current;
-        $providers = array( 'openai', 'gemini', 'claude' );
-        $active = isset( $input['active_provider'] ) ? sanitize_key( $input['active_provider'] ) : $current['active_provider'];
-        $clean['active_provider'] = in_array( $active, $providers, true ) ? $active : 'openai';
+    public const PROVIDERS = array( 'openai' => 'OpenAI', 'gemini' => 'Google Gemini', 'claude' => 'Anthropic Claude' );
 
-        foreach ( $providers as $provider ) {
-            $row = isset( $input['providers'][ $provider ] ) && is_array( $input['providers'][ $provider ] ) ? $input['providers'][ $provider ] : array();
-            $clean['providers'][ $provider ]['enabled'] = empty( $row['enabled'] ) ? 0 : 1;
-            $clean['providers'][ $provider ]['model'] = sanitize_text_field( $row['model'] ?? $current['providers'][ $provider ]['model'] );
-            $clean['providers'][ $provider ]['input_price'] = self::decimal( $row['input_price'] ?? $current['providers'][ $provider ]['input_price'] );
-            $clean['providers'][ $provider ]['output_price'] = self::decimal( $row['output_price'] ?? $current['providers'][ $provider ]['output_price'] );
-            $new_key = isset( $row['api_key'] ) ? trim( (string) $row['api_key'] ) : '';
-            if ( '' !== $new_key ) {
-                $encrypted = MRS_AICP_Crypto::encrypt( $new_key );
-                if ( '' !== $encrypted ) {
-                    $clean['providers'][ $provider ]['api_key'] = $encrypted;
+    /** Saves only the fields of one dashboard tab; all other settings stay untouched. */
+    public static function save_section( string $section, array $input ): bool {
+        $clean = self::get_all();
+
+        if ( 'providers' === $section ) {
+            $active = sanitize_key( $input['active_provider'] ?? '' );
+            if ( isset( self::PROVIDERS[ $active ] ) ) {
+                $clean['active_provider'] = $active;
+            }
+            foreach ( array_keys( self::PROVIDERS ) as $p ) {
+                $row = (array) ( $input['providers'][ $p ] ?? array() );
+                $clean['providers'][ $p ]['enabled'] = empty( $row['enabled'] ) ? 0 : 1;
+                $clean['providers'][ $p ]['model']   = sanitize_text_field( $row['model'] ?? '' );
+                foreach ( array( 'input_price', 'output_price' ) as $price ) {
+                    $clean['providers'][ $p ][ $price ] = self::decimal( $row[ $price ] ?? 0 );
+                }
+                $key = trim( (string) ( $row['api_key'] ?? '' ) );
+                if ( '' !== $key ) {
+                    $encrypted = MRS_AICP_Crypto::encrypt( $key );
+                    if ( '' === $encrypted ) {
+                        return false;
+                    }
+                    $clean['providers'][ $p ]['api_key'] = $encrypted;
+                }
+                if ( ! empty( $row['clear_key'] ) ) {
+                    $clean['providers'][ $p ]['api_key'] = '';
                 }
             }
-            if ( ! empty( $row['clear_key'] ) ) {
-                $clean['providers'][ $provider ]['api_key'] = '';
+        } elseif ( 'limits' === $section ) {
+            $ranges = array(
+                'max_image_mb' => array( 1, 20 ), 'api_timeout' => array( 10, 180 ), 'hourly_limit' => array( 1, 100 ),
+                'daily_limit' => array( 1, 500 ), 'global_daily_limit' => array( 1, 100000 ), 'max_parallel_requests' => array( 1, 20 ),
+            );
+            foreach ( $ranges as $field => $r ) {
+                $clean[ $field ] = min( $r[1], max( $r[0], absint( $input[ $field ] ?? $clean[ $field ] ) ) );
             }
+            $clean['daily_cost_limit']   = self::decimal( $input['daily_cost_limit'] ?? 0 );
+            $clean['monthly_cost_limit'] = self::decimal( $input['monthly_cost_limit'] ?? 0 );
+        } elseif ( 'nutrition' === $section ) {
+            $meals = array();
+            foreach ( array_keys( self::defaults()['meal_distribution'] ) as $meal ) {
+                $meals[ $meal ] = min( 100, absint( $input['meal_distribution'][ $meal ] ?? 0 ) );
+            }
+            if ( 100 !== array_sum( $meals ) ) {
+                return false;
+            }
+            $clean['meal_distribution'] = $meals;
+            $clean['deficit_percent']   = min( 25, absint( $input['deficit_percent'] ?? 15 ) );
+            $clean['surplus_percent']   = min( 15, absint( $input['surplus_percent'] ?? 5 ) );
+            $clean['default_language']  = 'en_US' === ( $input['default_language'] ?? '' ) ? 'en_US' : 'de_DE';
+        } elseif ( 'privacy' === $section ) {
+            $clean['consent_required']   = empty( $input['consent_required'] ) ? 0 : 1;
+            $clean['consent_text_de']    = sanitize_textarea_field( $input['consent_text_de'] ?? '' );
+            $clean['consent_text_en']    = sanitize_textarea_field( $input['consent_text_en'] ?? '' );
+            $clean['privacy_url']        = esc_url_raw( $input['privacy_url'] ?? '' );
+            $clean['log_retention_days'] = min( 730, max( 1, absint( $input['log_retention_days'] ?? 90 ) ) );
+            update_option( 'mrs_aicp_uninstall_delete_data', empty( $input['delete_on_uninstall'] ) ? 0 : 1 );
+        } elseif ( 'ads' === $section ) {
+            $clean['ads_enabled']          = empty( $input['ads_enabled'] ) ? 0 : 1;
+            $clean['adsense_publisher_id'] = sanitize_text_field( $input['adsense_publisher_id'] ?? '' );
+            $clean['adsense_slot_id']      = sanitize_text_field( $input['adsense_slot_id'] ?? '' );
+        } else {
+            return false;
         }
 
-        $clean['max_image_mb'] = min( 20, max( 1, absint( $input['max_image_mb'] ?? $current['max_image_mb'] ) ) );
-        $clean['api_timeout'] = min( 180, max( 10, absint( $input['api_timeout'] ?? $current['api_timeout'] ) ) );
-        $clean['hourly_limit'] = min( 100, max( 1, absint( $input['hourly_limit'] ?? $current['hourly_limit'] ) ) );
-        $clean['daily_limit'] = min( 500, max( 1, absint( $input['daily_limit'] ?? $current['daily_limit'] ) ) );
-        $clean['global_daily_limit'] = min( 100000, max( 1, absint( $input['global_daily_limit'] ?? $current['global_daily_limit'] ) ) );
-        $clean['max_parallel_requests'] = min( 20, max( 1, absint( $input['max_parallel_requests'] ?? $current['max_parallel_requests'] ) ) );
-        $clean['ads_enabled'] = empty( $input['ads_enabled'] ) ? 0 : 1;
-        $clean['adsense_publisher_id'] = sanitize_text_field( $input['adsense_publisher_id'] ?? '' );
-        $clean['adsense_slot_id'] = sanitize_text_field( $input['adsense_slot_id'] ?? '' );
-        $clean['default_language'] = in_array( $input['default_language'] ?? '', array( 'de_DE', 'en_US' ), true ) ? $input['default_language'] : 'de_DE';
-        $clean['deficit_percent'] = min( 25, max( 0, absint( $input['deficit_percent'] ?? 15 ) ) );
-        $clean['surplus_percent'] = min( 15, max( 0, absint( $input['surplus_percent'] ?? 5 ) ) );
-        return update_option( 'mrs_aicp_settings', $clean, false );
+        update_option( 'mrs_aicp_settings', $clean, false );
+        return true;
     }
 
     public static function get_api_key( string $provider ): string {
