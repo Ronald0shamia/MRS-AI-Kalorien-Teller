@@ -16,7 +16,12 @@ final class MRS_AICP_Plugin {
     public function init(): void {
         // Plugin updates do not run the activation hook.
         if ( get_option( 'mrs_aicp_version' ) !== MRS_AICP_VERSION ) {
+            MRS_AICP_Activator::activate();
             update_option( 'mrs_aicp_version', MRS_AICP_VERSION );
+        }
+        add_action( 'mrs_aicp_cleanup_temporary_data', array( 'MRS_AICP_Usage', 'cleanup' ) );
+        if ( ! wp_next_scheduled( 'mrs_aicp_cleanup_temporary_data' ) ) {
+            wp_schedule_event( time(), 'daily', 'mrs_aicp_cleanup_temporary_data' );
         }
         if ( is_admin() ) {
             $this->admin = new MRS_AICP_Admin();

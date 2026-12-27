@@ -22,13 +22,36 @@ $check = static function ( string $name, string $label, $on ) {
         <?php endforeach; ?>
     </nav>
 
-<?php if ( 'overview' === $tab ) : ?>
+<?php if ( 'test' === $tab ) :
+    $result = get_transient( 'mrs_aicp_result_' . get_current_user_id() ); ?>
+    <p><?php esc_html_e( 'Das Foto wird an den KI-Anbieter gesendet und vom Plugin nicht gespeichert.', 'mrs-ai-calorie-plate' ); ?></p>
+    <form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+        <input type="hidden" name="action" value="mrs_aicp">
+        <input type="hidden" name="tab" value="test">
+        <?php wp_nonce_field( 'mrs_aicp_action', 'mrs_aicp_nonce' ); ?>
+        <input type="file" name="mrs_aicp_photo" accept="image/jpeg,image/png,image/webp" required>
+        <select name="mrs_aicp[language]"><?php foreach ( MRS_AICP_Prompts::LANGUAGES as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>" <?php selected( $settings['default_language'], $k ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select>
+        <?php submit_button( __( 'Foto analysieren', 'mrs-ai-calorie-plate' ), 'primary', 'analyze', false ); ?>
+    </form>
+    <?php if ( is_array( $result ) ) : ?>
+        <h2><?php echo esc_html( 'no_food' === $result['status'] ? __( 'Kein Essen erkannt', 'mrs-ai-calorie-plate' ) : sprintf( __( 'Geschätzt: %d kcal', 'mrs-ai-calorie-plate' ), round( $result['totals']['kcal'] ) ) ); ?></h2>
+        <table class="widefat striped" style="max-width:800px">
+            <tr><th><?php esc_html_e( 'Lebensmittel', 'mrs-ai-calorie-plate' ); ?></th><th>g</th><th>kcal</th><th><?php esc_html_e( 'Eiweiß', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Kohlenhydrate', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Fett', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Sicherheit', 'mrs-ai-calorie-plate' ); ?></th></tr>
+            <?php foreach ( $result['items'] as $item ) : ?>
+                <tr><?php foreach ( array( 'name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'confidence' ) as $f ) : ?><td><?php echo esc_html( $item[ $f ] ); ?></td><?php endforeach; ?></tr>
+            <?php endforeach; ?>
+        </table>
+        <p><?php echo esc_html( $result['notes'] ); ?></p>
+        <p><?php echo esc_html( sprintf( '%s (%s) · %d Tokens · ca. %.5f USD', $result['provider'], $result['model'], $result['tokens'], $result['cost'] ) ); ?></p>
+        <?php if ( $result['skipped'] ) : ?><p><strong><?php esc_html_e( 'Fallback:', 'mrs-ai-calorie-plate' ); ?></strong> <?php echo esc_html( implode( ' | ', $result['skipped'] ) ); ?></p><?php endif; ?>
+    <?php endif; ?>
+<?php elseif ( 'overview' === $tab ) : ?>
     <table class="widefat striped" style="max-width:700px;margin-top:20px">
         <thead><tr><th><?php esc_html_e( 'Anbieter', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Aktiviert', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'API-Key', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Modell', 'mrs-ai-calorie-plate' ); ?></th></tr></thead>
         <tbody>
         <?php foreach ( MRS_AICP_Settings::PROVIDERS as $p => $label ) : $row = $settings['providers'][ $p ]; ?>
             <tr>
-                <td><?php echo esc_html( $label . ( $settings['active_provider'] === $p ? ' ★' : '' ) ); ?></td>
+                <td><?php echo esc_html( $label . ( $settings['provider_order'][0] === $p ? ' ★' : '' ) ); ?></td>
                 <td><?php echo $row['enabled'] ? '✓' : '–'; ?></td>
                 <td><?php echo MRS_AICP_Settings::get_api_key( $p ) ? '✓' : '–'; ?></td>
                 <td><?php echo esc_html( $row['model'] ?: '–' ); ?></td>
@@ -36,7 +59,7 @@ $check = static function ( string $name, string $label, $on ) {
         <?php endforeach; ?>
         </tbody>
     </table>
-    <p><?php echo esc_html( sprintf( __( 'Version %s. ★ = aktiver Anbieter. Bildanalyse und Frontend folgen.', 'mrs-ai-calorie-plate' ), MRS_AICP_VERSION ) ); ?></p>
+    <p><?php echo esc_html( sprintf( __( 'Version %s. ★ = erster Anbieter. Das Frontend folgt.', 'mrs-ai-calorie-plate' ), MRS_AICP_VERSION ) ); ?></p>
 <?php else : ?>
     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
         <input type="hidden" name="action" value="mrs_aicp">
@@ -47,11 +70,11 @@ $check = static function ( string $name, string $label, $on ) {
         <table class="form-table" role="presentation">
 
     <?php if ( 'providers' === $tab ) : ?>
-        <tr><th scope="row"><?php esc_html_e( 'Aktiver Anbieter', 'mrs-ai-calorie-plate' ); ?></th><td><select name="mrs_aicp[active_provider]">
-            <?php foreach ( MRS_AICP_Settings::PROVIDERS as $p => $label ) : ?>
-                <option value="<?php echo esc_attr( $p ); ?>" <?php selected( $settings['active_provider'], $p ); ?>><?php echo esc_html( $label ); ?></option>
+        <tr><th scope="row"><?php esc_html_e( 'Reihenfolge (Fallback)', 'mrs-ai-calorie-plate' ); ?></th><td>
+            <?php foreach ( $settings['provider_order'] as $i => $current ) : ?>
+                <label><?php echo (int) $i + 1; ?>. <select name="mrs_aicp[provider_order][]"><?php foreach ( MRS_AICP_Settings::PROVIDERS as $p => $label ) : ?><option value="<?php echo esc_attr( $p ); ?>" <?php selected( $current, $p ); ?>><?php echo esc_html( $label ); ?></option><?php endforeach; ?></select></label>
             <?php endforeach; ?>
-        </select></td></tr>
+        </td></tr>
         <?php foreach ( MRS_AICP_Settings::PROVIDERS as $p => $label ) :
             $row = $settings['providers'][ $p ]; $n = "providers][$p]["; $models = MRS_AICP_Providers::models( $p ); ?>
             <tr><th scope="row"><?php echo esc_html( $label ); ?></th><td>
@@ -93,7 +116,7 @@ $check = static function ( string $name, string $label, $on ) {
         $number( 'daily_cost_limit', __( 'Globales Kostenlimit pro Tag (USD, 0 = aus)', 'mrs-ai-calorie-plate' ), $settings['daily_cost_limit'], '0.01' );
         $number( 'monthly_cost_limit', __( 'Globales Kostenlimit pro Monat (USD, 0 = aus)', 'mrs-ai-calorie-plate' ), $settings['monthly_cost_limit'], '0.01' );
         ?>
-        <tr><td colspan="2"><em><?php esc_html_e( 'Die Limits werden gespeichert und greifen erst mit der Bildanalyse.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
+        <tr><td colspan="2"><em><?php esc_html_e( 'Tages- und Kostenlimits greifen. Besucher- und Parallel-Limits folgen mit dem Frontend. Kostenlimits wirken nur, wenn Preise eingetragen sind.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
 
     <?php elseif ( 'nutrition' === $tab ) :
         $meals = array( 'breakfast' => __( 'Frühstück (%)', 'mrs-ai-calorie-plate' ), 'lunch' => __( 'Mittagessen (%)', 'mrs-ai-calorie-plate' ), 'dinner' => __( 'Abendessen (%)', 'mrs-ai-calorie-plate' ), 'snack' => __( 'Snacks (%)', 'mrs-ai-calorie-plate' ) );

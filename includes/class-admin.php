@@ -12,6 +12,7 @@ final class MRS_AICP_Admin {
     public static function tabs(): array {
         return array(
             'overview'  => __( 'Übersicht', 'mrs-ai-calorie-plate' ),
+            'test'      => __( 'Testanalyse', 'mrs-ai-calorie-plate' ),
             'providers' => __( 'Anbieter & Modelle', 'mrs-ai-calorie-plate' ),
             'prompts'   => __( 'KI-Prompts', 'mrs-ai-calorie-plate' ),
             'limits'    => __( 'Limits & Kosten', 'mrs-ai-calorie-plate' ),
@@ -38,11 +39,25 @@ final class MRS_AICP_Admin {
         $type  = 'success';
         $text  = __( 'Gespeichert.', 'mrs-ai-calorie-plate' );
 
-        if ( isset( $post['test_provider'] ) ) {
-            $result = MRS_AICP_Providers::test( sanitize_key( $post['test_provider'] ) );
+        if ( 'test' === $tab ) {
+            $file = $_FILES['mrs_aicp_photo'] ?? array();
+            if ( UPLOAD_ERR_OK !== ( $file['error'] ?? -1 ) || ! is_uploaded_file( $file['tmp_name'] ) ) {
+                $result = new WP_Error( 'mrs_aicp_upload', __( 'Upload fehlgeschlagen. Ist das Foto zu groß für den Server?', 'mrs-ai-calorie-plate' ) );
+            } else {
+                $result = MRS_AICP_Analyzer::analyze( $file['tmp_name'], 'en_US' === ( $input['language'] ?? '' ) ? 'en_US' : 'de_DE' );
+            }
             if ( is_wp_error( $result ) ) {
                 $type = 'error';
                 $text = $result->get_error_message();
+            } else {
+                $text = __( 'Analyse abgeschlossen.', 'mrs-ai-calorie-plate' );
+                set_transient( 'mrs_aicp_result_' . get_current_user_id(), $result, 10 * MINUTE_IN_SECONDS );
+            }
+        } elseif ( isset( $post['test_provider'] ) ) {
+            $result = MRS_AICP_Providers::test( sanitize_key( $post['test_provider'] ) );
+            if ( is_wp_error( $result ) ) {
+                $type = 'error';
+                $text = ( MRS_AICP_Settings::PROVIDERS[ sanitize_key( $post['test_provider'] ) ] ?? '' ) . ': ' . $result->get_error_message();
             } else {
                 $text = sprintf( __( 'Verbindung erfolgreich. %d Modelle geladen.', 'mrs-ai-calorie-plate' ), count( $result ) );
             }

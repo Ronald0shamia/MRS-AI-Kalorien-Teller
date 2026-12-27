@@ -4,7 +4,8 @@ defined( 'ABSPATH' ) || exit;
 final class MRS_AICP_Settings {
     public static function defaults(): array {
         return array(
-            'active_provider' => 'openai',
+            'active_provider' => 'gemini',
+            'provider_order' => array( 'gemini', 'openai', 'claude' ),
             'providers' => array(
                 'openai' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
                 'gemini' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
@@ -51,10 +52,11 @@ final class MRS_AICP_Settings {
         $clean = self::get_all();
 
         if ( 'providers' === $section ) {
-            $active = sanitize_key( $input['active_provider'] ?? '' );
-            if ( isset( self::PROVIDERS[ $active ] ) ) {
-                $clean['active_provider'] = $active;
-            }
+            $order = array_map( 'sanitize_key', (array) ( $input['provider_order'] ?? $clean['provider_order'] ) );
+            // Duplicates are dropped and missing providers appended.
+            $order = array_values( array_unique( array_merge( array_intersect( $order, array_keys( self::PROVIDERS ) ), array_keys( self::PROVIDERS ) ) ) );
+            $clean['provider_order']  = $order;
+            $clean['active_provider'] = $order[0];
             foreach ( array_keys( self::PROVIDERS ) as $p ) {
                 $row = (array) ( $input['providers'][ $p ] ?? array() );
                 $clean['providers'][ $p ]['enabled'] = empty( $row['enabled'] ) ? 0 : 1;
