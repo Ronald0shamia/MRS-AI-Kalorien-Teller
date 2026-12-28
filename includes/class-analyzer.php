@@ -54,7 +54,7 @@ final class MRS_AICP_Analyzer {
     private static function call( string $provider, string $key, string $model, string $prompt, string $mime, string $image, int $timeout ): array {
         $out = array( 'text' => '', 'in' => 0, 'out' => 0, 'error' => '' );
         if ( 'gemini' === $provider ) {
-            $url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent';
+            $url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( preg_replace( '#^models/#', '', trim( $model ) ) ) . ':generateContent';
             $headers = array( 'x-goog-api-key' => $key );
             $body    = array(
                 'contents' => array( array( 'parts' => array( array( 'text' => $prompt ), array( 'inline_data' => array( 'mime_type' => $mime, 'data' => $image ) ) ) ) ),
@@ -91,6 +91,10 @@ final class MRS_AICP_Analyzer {
         $code = (int) wp_remote_retrieve_response_code( $response );
         if ( 200 !== $code ) {
             $out['error'] = 'HTTP ' . $code . ( 429 === $code ? ' (Kontingent/Ratenlimit)' : '' );
+            // Show the provider's reason to the admin; the key is removed first.
+            $err    = json_decode( wp_remote_retrieve_body( $response ), true );
+            $reason = str_replace( $key, '***', (string) ( $err['error']['message'] ?? '' ) );
+            $out['error'] .= ' [Modell: ' . sanitize_text_field( $model ) . ']' . ( $reason ? ' ' . substr( sanitize_text_field( $reason ), 0, 300 ) : '' );
             return $out;
         }
         $d = (array) json_decode( wp_remote_retrieve_body( $response ), true );

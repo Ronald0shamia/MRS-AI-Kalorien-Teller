@@ -3,7 +3,7 @@ Contributors: mrsdigital
 Tags: ai, nutrition, calories, food-analysis
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 
 Modulare technische Basis für ein KI-gestütztes Kalorien- und Mahlzeitenanalyse-Tool.
@@ -21,6 +21,9 @@ Die Basis aus Version 0.1.0 enthält Plugin-Core, Aktivierungslogik, Datenbankgr
 Der Verbindungstest ruft auf Knopfdruck die Modellliste von FreeAI (www.freeai.com), Google (generativelanguage.googleapis.com) oder Anthropic (api.anthropic.com) ab. Übertragen wird der hinterlegte API-Key, keine Besucherdaten.
 
 == Changelog ==
+= 0.4.1 =
+* Fehlermeldungen der Anbieter in der Testanalyse sichtbar.
+
 = 0.4.0 =
 * OpenAI entfernt, FreeAI (nur für Tests) ergänzt.
 
