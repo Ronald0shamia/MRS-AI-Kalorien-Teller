@@ -3,11 +3,11 @@ defined( 'ABSPATH' ) || exit;
 
 /** Sends one meal photo to the providers in the configured order. The image is never stored. */
 final class MRS_AICP_Analyzer {
-    private const SCHEMA = 'Antwortformat (nur JSON): {"status":"ok"|"no_food","items":[{"name":"","grams":0,"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"confidence":"low"|"medium"|"high"}],"notes":""}';
+    private const SCHEMA = 'Antwortformat (nur JSON): {"status":"ok"|"no_food","title":"","tip":"","processing":"low"|"moderate"|"high","items":[{"name":"","grams":0,"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"added_sugar_g":0,"confidence":"low"|"medium"|"high"}],"notes":""}';
     private const MAX_OUTPUT = 4000;
 
     /** @return array|WP_Error */
-    public static function analyze( string $path, string $lang, bool $public = false ) {
+    public static function analyze( string $path, string $lang, bool $public = false, string $meal = '' ) {
         $settings = MRS_AICP_Settings::get_all();
         $info     = is_readable( $path ) ? getimagesize( $path ) : false;
         $mime     = $info['mime'] ?? '';
@@ -19,6 +19,9 @@ final class MRS_AICP_Analyzer {
         }
         $image  = base64_encode( file_get_contents( $path ) );
         $prompt = MRS_AICP_Prompts::get( $lang ) . "\n\n" . self::SCHEMA . ( 'en_US' === $lang ? "\nWrite names and notes in English." : "\nNamen und Hinweise auf Deutsch." );
+        $prompt .= "\ntitle: short dish name. tip: one friendly sentence about this meal, without medical or health claims.";
+        $meals   = array( 'breakfast', 'lunch', 'dinner', 'snack' );
+        $prompt .= in_array( $meal, $meals, true ) ? " Meal: $meal." : '';
         $skipped = array();
 
         foreach ( $settings['provider_order'] as $provider ) {
@@ -131,6 +134,7 @@ final class MRS_AICP_Analyzer {
         }
         $fields = array( 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g' );
         $items  = array();
+        $extra  = array( 'fiber_g' => 0.0, 'added_sugar_g' => 0.0 );
         $totals = array_fill_keys( $fields, 0.0 );
         foreach ( (array) ( $d['items'] ?? array() ) as $item ) {
             $clean = array( 'name' => sanitize_text_field( $item['name'] ?? '' ), 'confidence' => sanitize_key( $item['confidence'] ?? 'low' ) );
@@ -141,11 +145,17 @@ final class MRS_AICP_Analyzer {
                 $clean[ $f ]   = round( (float) $item[ $f ], 1 );
                 $totals[ $f ] += $clean[ $f ];
             }
+            // Optional values: a bar is hidden unless every item has a number.
+            foreach ( $extra as $f => $sum ) {
+                $extra[ $f ] = null === $sum || ! is_numeric( $item[ $f ] ?? null ) ? null : $sum + min( 1000, max( 0, (float) $item[ $f ] ) );
+            }
             $items[] = $clean;
         }
         if ( 'ok' === $d['status'] && ! $items ) {
             return null;
         }
-        return array( 'status' => $d['status'], 'items' => $items, 'totals' => $totals, 'notes' => sanitize_text_field( $d['notes'] ?? '' ) );
+        return array( 'status' => $d['status'], 'items' => $items, 'totals' => $totals + $extra,
+            'title' => sanitize_text_field( $d['title'] ?? '' ), 'tip' => sanitize_text_field( $d['tip'] ?? '' ),
+            'processing' => in_array( $d['processing'] ?? '', array( 'low', 'moderate', 'high' ), true ) ? $d['processing'] : '', 'notes' => sanitize_text_field( $d['notes'] ?? '' ) );
     }
 }

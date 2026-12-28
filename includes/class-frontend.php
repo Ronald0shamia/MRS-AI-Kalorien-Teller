@@ -14,14 +14,20 @@ final class MRS_AICP_Frontend {
 
     private static function texts( string $lang ): array {
         $de = array(
-            'title' => 'Wie viele Kalorien sind auf deinem Teller?', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Teller analysieren',
+            'sub' => 'Ein Foto genügt, um eine Einschätzung deiner Nährwerte zu erhalten.', 'shoot' => 'Dein Essen fotografieren', 'choose' => 'Foto auswählen', 'meal' => 'Deine Mahlzeit',
+            'breakfast' => 'Frühstück', 'lunch' => 'Mittag', 'dinner' => 'Abend', 'snack' => 'Snack', 'need' => 'Bitte wähle zuerst ein Foto.', 'tip' => 'KI-Tipp', 'breakdown' => 'Nährwerte im Überblick', 'details' => 'Alle Lebensmittel',
+            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
+            'title' => 'Analysiere deinen Teller.', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Jetzt analysieren',
             'wait' => 'Dein Foto wird analysiert …', 'none' => 'Auf dem Foto wurde kein Essen erkannt.', 'error' => 'Das hat leider nicht geklappt. Bitte versuche es später erneut.',
             'badimg' => 'Dieses Bildformat kann nicht gelesen werden. Bitte nutze JPG oder PNG.', 'total' => 'Geschätzt', 'privacy' => 'Datenschutzerklärung',
             'protein' => 'Eiweiß', 'carbs' => 'Kohlenhydrate', 'fat' => 'Fett', 'confidence' => 'Sicherheit',
             'low' => 'niedrig', 'medium' => 'mittel', 'high' => 'hoch', 'disclaimer' => 'Alle Werte sind Schätzungen aus einem Foto und keine medizinische Beratung.',
         );
         $en = array(
-            'title' => 'How many calories are on your plate?', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
+            'sub' => 'One photo is enough to estimate your nutrition values.', 'shoot' => 'Photograph your food', 'choose' => 'Choose photo', 'meal' => 'Your meal',
+            'breakfast' => 'Breakfast', 'lunch' => 'Lunch', 'dinner' => 'Dinner', 'snack' => 'Snack', 'need' => 'Please choose a photo first.', 'tip' => 'AI tip', 'breakdown' => 'Nutrition breakdown', 'details' => 'All foods',
+            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
+            'title' => 'Analyze your plate.', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
             'wait' => 'Analyzing your photo …', 'none' => 'No food was found in the photo.', 'error' => 'That did not work. Please try again later.',
             'badimg' => 'This image format cannot be read. Please use JPG or PNG.', 'total' => 'Estimated', 'privacy' => 'Privacy policy',
             'protein' => 'Protein', 'carbs' => 'Carbs', 'fat' => 'Fat', 'confidence' => 'Confidence',
@@ -50,9 +56,19 @@ final class MRS_AICP_Frontend {
         ?>
         <div class="mrs-aicp">
             <h3><?php echo esc_html( $t['title'] ); ?></h3>
+            <p><?php echo esc_html( $t['sub'] ); ?></p>
             <form>
-                <label class="mrs-aicp-file"><?php echo esc_html( $t['photo'] ); ?><input type="file" accept="image/*" required></label>
-                <img alt="" hidden>
+                <div class="mrs-aicp-drop">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                    <strong><?php echo esc_html( $t['shoot'] ); ?></strong>
+                    <img alt="" hidden>
+                    <label class="mrs-aicp-btn"><?php echo esc_html( $t['choose'] ); ?><input type="file" accept="image/*"></label>
+                </div>
+                <fieldset><legend><?php echo esc_html( $t['meal'] ); ?></legend>
+                    <?php foreach ( array( 'breakfast' => '🌅', 'lunch' => '☀️', 'dinner' => '🌇', 'snack' => '🍪' ) as $meal => $icon ) : ?>
+                        <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><i aria-hidden="true"><?php echo esc_html( $icon ); ?></i><?php echo esc_html( $t[ $meal ] ); ?></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
                 <?php if ( $s['consent_required'] ) : ?>
                     <label><input type="checkbox" name="consent" value="1" required> <?php echo esc_html( $consent ); ?></label>
                 <?php endif; ?>
@@ -106,6 +122,20 @@ final class MRS_AICP_Frontend {
         return '';
     }
 
+    /** Rates a meal against its share of adult daily reference amounts (about 2,000 kcal). */
+    private static function levels( array $totals, int $share ): array {
+        $daily  = array( 'protein_g' => 50, 'fiber_g' => 25, 'added_sugar_g' => 50, 'fat_g' => 70, 'carbs_g' => 260 );
+        $levels = array();
+        foreach ( $daily as $key => $amount ) {
+            if ( null === ( $totals[ $key ] ?? null ) ) {
+                continue;
+            }
+            $ratio          = $totals[ $key ] / ( $amount * max( 5, $share ) / 100 );
+            $levels[ $key ] = array( 'level' => $ratio < 0.67 ? 'low' : ( $ratio <= 1.33 ? 'moderate' : 'high' ), 'fill' => (int) round( min( 1, $ratio / 2 ) * 100 ) );
+        }
+        return $levels;
+    }
+
     public function analyze( WP_REST_Request $request ) {
         $s    = MRS_AICP_Settings::get_all();
         $file = $request->get_file_params()['photo'] ?? array();
@@ -122,8 +152,9 @@ final class MRS_AICP_Frontend {
         if ( ! $slot ) {
             return new WP_Error( 'mrs_aicp_busy', 'Gerade ist viel los. Bitte versuche es gleich noch einmal.', array( 'status' => 503 ) );
         }
+        $meal = sanitize_key( (string) $request->get_param( 'meal' ) );
         try {
-            $result = MRS_AICP_Analyzer::analyze( $file['tmp_name'], $s['default_language'], true );
+            $result = MRS_AICP_Analyzer::analyze( $file['tmp_name'], $s['default_language'], true, $meal );
         } finally {
             delete_option( $slot );
         }
@@ -131,6 +162,7 @@ final class MRS_AICP_Frontend {
             // Provider details stay internal.
             return new WP_Error( 'mrs_aicp_failed', self::texts( $s['default_language'] )['error'], array( 'status' => 502 ) );
         }
-        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'items', 'totals', 'notes' ) ) ) );
+        $result['levels'] = self::levels( $result['totals'], (int) ( $s['meal_distribution'][ $meal ] ?? 30 ) );
+        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'title', 'tip', 'processing', 'levels', 'items', 'totals', 'notes' ) ) ) );
     }
 }
