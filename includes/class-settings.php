@@ -26,6 +26,7 @@ final class MRS_AICP_Settings {
             'surplus_percent' => 5,
             'daily_cost_limit' => '0',
             'monthly_cost_limit' => '0',
+            'frontend_enabled' => 0,
             'consent_required' => 1,
             'consent_text_de' => 'Ich bin damit einverstanden, dass mein Foto und meine Angaben zur Analyse an einen KI-Anbieter übermittelt werden.',
             'consent_text_en' => 'I agree that my photo and details are sent to an AI provider for analysis.',
@@ -106,6 +107,7 @@ final class MRS_AICP_Settings {
             $clean['surplus_percent']   = min( 15, absint( $input['surplus_percent'] ?? 5 ) );
             $clean['default_language']  = 'en_US' === ( $input['default_language'] ?? '' ) ? 'en_US' : 'de_DE';
         } elseif ( 'privacy' === $section ) {
+            $clean['frontend_enabled']   = empty( $input['frontend_enabled'] ) ? 0 : 1;
             $clean['consent_required']   = empty( $input['consent_required'] ) ? 0 : 1;
             $clean['consent_text_de']    = sanitize_textarea_field( $input['consent_text_de'] ?? '' );
             $clean['consent_text_en']    = sanitize_textarea_field( $input['consent_text_en'] ?? '' );

@@ -30,6 +30,7 @@ final class MRS_AICP_Plugin {
             $this->admin = new MRS_AICP_Admin();
             $this->admin->init();
         }
+        ( new MRS_AICP_Frontend() )->init();
         $this->rest = new MRS_AICP_REST_API();
         $this->rest->init();
     }

@@ -7,7 +7,7 @@ final class MRS_AICP_Analyzer {
     private const MAX_OUTPUT = 4000;
 
     /** @return array|WP_Error */
-    public static function analyze( string $path, string $lang ) {
+    public static function analyze( string $path, string $lang, bool $public = false ) {
         $settings = MRS_AICP_Settings::get_all();
         $info     = is_readable( $path ) ? getimagesize( $path ) : false;
         $mime     = $info['mime'] ?? '';
@@ -25,6 +25,10 @@ final class MRS_AICP_Analyzer {
             $row = $settings['providers'][ $provider ];
             $key = MRS_AICP_Settings::get_api_key( $provider );
             if ( empty( $row['enabled'] ) || '' === $key || '' === $row['model'] ) {
+                continue;
+            }
+            // FreeAI is for tests only and never receives visitor photos.
+            if ( $public && 'freeai' === $provider ) {
                 continue;
             }
             // FreeAI's auto routes may pick a model that cannot see images and would invent values.

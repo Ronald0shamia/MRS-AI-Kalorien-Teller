@@ -38,7 +38,7 @@ $check = static function ( string $name, string $label, $on ) {
         <table class="widefat striped" style="max-width:800px">
             <tr><th><?php esc_html_e( 'Lebensmittel', 'mrs-ai-calorie-plate' ); ?></th><th>g</th><th>kcal</th><th><?php esc_html_e( 'Eiweiß', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Kohlenhydrate', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Fett', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Sicherheit', 'mrs-ai-calorie-plate' ); ?></th></tr>
             <?php foreach ( $result['items'] as $item ) : ?>
-                <tr><?php foreach ( array( 'name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'confidence' ) as $f ) : ?><td><?php echo esc_html( $item[ $f ] ); ?></td><?php endforeach; ?></tr>
+                <tr><?php foreach ( array( 'name', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'confidence' ) as $f ) : ?><td><?php echo esc_html( 'confidence' === $f ? ( array( 'low' => 'niedrig', 'medium' => 'mittel', 'high' => 'hoch' )[ $item[ $f ] ] ?? $item[ $f ] ) : $item[ $f ] ); ?></td><?php endforeach; ?></tr>
             <?php endforeach; ?>
         </table>
         <p><?php echo esc_html( $result['notes'] ); ?></p>
@@ -59,7 +59,7 @@ $check = static function ( string $name, string $label, $on ) {
         <?php endforeach; ?>
         </tbody>
     </table>
-    <p><?php echo esc_html( sprintf( __( 'Version %s. ★ = erster Anbieter. Das Frontend folgt.', 'mrs-ai-calorie-plate' ), MRS_AICP_VERSION ) ); ?></p>
+    <p><?php echo esc_html( sprintf( __( 'Version %s. ★ = erster Anbieter.', 'mrs-ai-calorie-plate' ), MRS_AICP_VERSION ) ); ?></p>
 <?php else : ?>
     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
         <input type="hidden" name="action" value="mrs_aicp">
@@ -117,7 +117,7 @@ $check = static function ( string $name, string $label, $on ) {
         $number( 'daily_cost_limit', __( 'Globales Kostenlimit pro Tag (USD, 0 = aus)', 'mrs-ai-calorie-plate' ), $settings['daily_cost_limit'], '0.01' );
         $number( 'monthly_cost_limit', __( 'Globales Kostenlimit pro Monat (USD, 0 = aus)', 'mrs-ai-calorie-plate' ), $settings['monthly_cost_limit'], '0.01' );
         ?>
-        <tr><td colspan="2"><em><?php esc_html_e( 'Tages- und Kostenlimits greifen. Besucher- und Parallel-Limits folgen mit dem Frontend. Kostenlimits wirken nur, wenn Preise eingetragen sind.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
+        <tr><td colspan="2"><em><?php esc_html_e( 'Tages- und Kostenlimits greifen. Besucher- und Parallel-Limits gelten im Frontend. Kostenlimits wirken nur, wenn Preise eingetragen sind.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
 
     <?php elseif ( 'nutrition' === $tab ) :
         $meals = array( 'breakfast' => __( 'Frühstück (%)', 'mrs-ai-calorie-plate' ), 'lunch' => __( 'Mittagessen (%)', 'mrs-ai-calorie-plate' ), 'dinner' => __( 'Abendessen (%)', 'mrs-ai-calorie-plate' ), 'snack' => __( 'Snacks (%)', 'mrs-ai-calorie-plate' ) );
@@ -132,6 +132,8 @@ $check = static function ( string $name, string $label, $on ) {
         </select></td></tr>
 
     <?php elseif ( 'privacy' === $tab ) : ?>
+        <tr><th scope="row"><?php esc_html_e( 'Besucherzugriff', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'frontend_enabled', __( 'Tool für Besucher freischalten', 'mrs-ai-calorie-plate' ), $settings['frontend_enabled'] ); ?>
+            <p class="description"><?php esc_html_e( 'Shortcode: [mrs_kalorien_teller]. Ohne Haken sehen es nur Administratoren. Für Besucher in der EU verlangt Gemini den bezahlten Dienst.', 'mrs-ai-calorie-plate' ); ?></p></td></tr>
         <tr><th scope="row"><?php esc_html_e( 'Einwilligung', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'consent_required', __( 'Vor jeder Analyse verlangen', 'mrs-ai-calorie-plate' ), $settings['consent_required'] ); ?></td></tr>
         <?php foreach ( array( 'de' => 'Deutsch', 'en' => 'English' ) as $l => $name ) : ?>
             <tr><th scope="row"><?php echo esc_html( $name ); ?></th><td><textarea class="large-text" rows="3" name="mrs_aicp[consent_text_<?php echo esc_attr( $l ); ?>]"><?php echo esc_textarea( $settings[ "consent_text_$l" ] ); ?></textarea></td></tr>
@@ -139,7 +141,7 @@ $check = static function ( string $name, string $label, $on ) {
         <tr><th scope="row"><?php esc_html_e( 'URL der Datenschutzerklärung', 'mrs-ai-calorie-plate' ); ?></th><td><input type="url" class="regular-text" name="mrs_aicp[privacy_url]" value="<?php echo esc_attr( $settings['privacy_url'] ); ?>"></td></tr>
         <?php $number( 'log_retention_days', __( 'Aufbewahrung der Nutzungsprotokolle (Tage)', 'mrs-ai-calorie-plate' ), $settings['log_retention_days'] ); ?>
         <tr><th scope="row"><?php esc_html_e( 'Deinstallation', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'delete_on_uninstall', __( 'Alle Plugin-Daten löschen', 'mrs-ai-calorie-plate' ), get_option( 'mrs_aicp_uninstall_delete_data', 1 ) ); ?></td></tr>
-        <tr><td colspan="2"><em><?php esc_html_e( 'Einwilligung und Aufbewahrungsfrist werden erst mit Frontend und Bildanalyse wirksam.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
+        <tr><td colspan="2"><em><?php esc_html_e( 'Die Datenschutzerklärung sollte die KI-Anbieter und den kurzzeitig gespeicherten IP-Hash nennen.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
 
     <?php elseif ( 'ads' === $tab ) : ?>
         <tr><th scope="row"><?php esc_html_e( 'Werbung', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'ads_enabled', __( 'AdSense erlauben (Ausgabe folgt)', 'mrs-ai-calorie-plate' ), $settings['ads_enabled'] ); ?></td></tr>

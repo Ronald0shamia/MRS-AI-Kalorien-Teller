@@ -1,0 +1,11 @@
+.mrs-aicp{max-width:34rem;margin:1.5rem auto}
+.mrs-aicp form{display:grid;gap:.9rem}
+.mrs-aicp-file{display:grid;gap:.4rem;padding:1rem;border:2px dashed currentColor;border-radius:8px}
+.mrs-aicp-file input{max-width:100%}
+.mrs-aicp img{max-width:100%;max-height:20rem;border-radius:8px}
+.mrs-aicp img[hidden]{display:none}
+.mrs-aicp button{padding:.8rem 1.2rem;cursor:pointer}
+.mrs-aicp button:disabled{opacity:.5;cursor:wait}
+.mrs-aicp ul{padding:0;list-style:none}
+.mrs-aicp li{padding:.6rem 0;border-top:1px solid rgba(127,127,127,.3)}
+.mrs-aicp-note{font-size:.85em;opacity:.8}
