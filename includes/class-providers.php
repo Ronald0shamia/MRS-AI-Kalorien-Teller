@@ -18,8 +18,12 @@ final class MRS_AICP_Providers {
             return new WP_Error( 'mrs_aicp_no_key', __( 'Kein API-Key gespeichert.', 'mrs-ai-calorie-plate' ) );
         }
         switch ( $provider ) {
-            case 'freeai':
-                $url     = 'https://www.freeai.com/api/v1/models';
+            case 'cloudflare':
+                $account = MRS_AICP_Settings::get_all()['providers']['cloudflare']['account_id'];
+                if ( ! $account ) {
+                    return new WP_Error( 'mrs_aicp_account', __( 'Account-ID fehlt.', 'mrs-ai-calorie-plate' ) );
+                }
+                $url     = "https://api.cloudflare.com/client/v4/accounts/$account/ai/models/search?per_page=200";
                 $headers = array( 'Authorization' => 'Bearer ' . $key );
                 break;
             case 'gemini':
@@ -44,7 +48,7 @@ final class MRS_AICP_Providers {
             return new WP_Error( 'mrs_aicp_http', sprintf( __( 'Anbieter antwortet mit HTTP %d. Bitte Key und Berechtigungen prüfen.', 'mrs-ai-calorie-plate' ), $code ) );
         }
         $body  = json_decode( wp_remote_retrieve_body( $response ), true );
-        $items = $body[ 'gemini' === $provider ? 'models' : 'data' ] ?? null;
+        $items = $body[ array( 'gemini' => 'models', 'cloudflare' => 'result', 'claude' => 'data' )[ $provider ] ] ?? null;
         if ( ! is_array( $items ) ) {
             return new WP_Error( 'mrs_aicp_body', __( 'Unerwartete Antwort des Anbieters.', 'mrs-ai-calorie-plate' ) );
         }
@@ -56,7 +60,7 @@ final class MRS_AICP_Providers {
                 }
                 $id = preg_replace( '#^models/#', '', (string) ( $item['name'] ?? '' ) );
             } else {
-                $id = (string) ( $item['id'] ?? '' );
+                $id = (string) ( $item[ 'cloudflare' === $provider ? 'name' : 'id' ] ?? '' );
             }
             if ( '' !== $id ) {
                 $models[] = sanitize_text_field( $id );

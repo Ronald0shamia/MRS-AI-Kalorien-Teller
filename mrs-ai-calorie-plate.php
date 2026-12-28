@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MRS AI Kalorien Teller
  * Description: KI-gestützte Kalorien- und Mahlzeitenanalyse – modulare technische Basis.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Author: MRS Digital
  * Text Domain: mrs-ai-calorie-plate
  * Domain Path: /languages
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MRS_AICP_VERSION', '0.5.0' );
+define( 'MRS_AICP_VERSION', '0.6.0' );
 define( 'MRS_AICP_FILE', __FILE__ );
 define( 'MRS_AICP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MRS_AICP_URL', plugin_dir_url( __FILE__ ) );

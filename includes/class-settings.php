@@ -5,9 +5,9 @@ final class MRS_AICP_Settings {
     public static function defaults(): array {
         return array(
             'active_provider' => 'gemini',
-            'provider_order' => array( 'gemini', 'freeai', 'claude' ),
+            'provider_order' => array( 'cloudflare', 'gemini', 'claude' ),
             'providers' => array(
-                'freeai' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
+                'cloudflare' => array( 'enabled' => 0, 'api_key' => '', 'account_id' => '', 'model' => '@cf/google/gemma-4-26b-a4b-it', 'input_price' => '0', 'output_price' => '0' ),
                 'gemini' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
                 'claude' => array( 'enabled' => 0, 'model' => '', 'api_key' => '', 'input_price' => '0', 'output_price' => '0' ),
             ),
@@ -42,7 +42,10 @@ final class MRS_AICP_Settings {
         $all      = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
         // Settings from older versions: drop removed providers, add new ones.
         $all['providers']      = array_replace( $defaults['providers'], array_intersect_key( (array) $all['providers'], $defaults['providers'] ) );
-        $order                 = array_map( static function ( $p ) { return 'openai' === $p ? 'freeai' : $p; }, (array) $all['provider_order'] );
+        $order = (array) $all['provider_order'];
+        if ( ! in_array( 'cloudflare', $order, true ) ) {
+            array_unshift( $order, 'cloudflare' );
+        }
         $all['provider_order'] = array_values( array_unique( array_merge( array_intersect( $order, array_keys( self::PROVIDERS ) ), array_keys( self::PROVIDERS ) ) ) );
         $all['active_provider'] = $all['provider_order'][0];
         return $all;
@@ -53,7 +56,7 @@ final class MRS_AICP_Settings {
         return $settings[ $key ] ?? $default;
     }
 
-    public const PROVIDERS = array( 'gemini' => 'Google Gemini', 'freeai' => 'FreeAI (nur Tests)', 'claude' => 'Anthropic Claude' );
+    public const PROVIDERS = array( 'cloudflare' => 'Cloudflare Workers AI', 'gemini' => 'Google Gemini', 'claude' => 'Anthropic Claude' );
 
     /** Saves only the fields of one dashboard tab; all other settings stay untouched. */
     public static function save_section( string $section, array $input ): bool {
@@ -69,6 +72,11 @@ final class MRS_AICP_Settings {
                 $row = (array) ( $input['providers'][ $p ] ?? array() );
                 $clean['providers'][ $p ]['enabled'] = empty( $row['enabled'] ) ? 0 : 1;
                 $clean['providers'][ $p ]['model']   = sanitize_text_field( $row['model'] ?? '' );
+                if ( 'cloudflare' === $p ) {
+                    $clean['providers'][ $p ]['account_id'] = preg_replace( '/[^a-f0-9]/', '', strtolower( trim( (string) ( $row['account_id'] ?? '' ) ) ) );
+                } elseif ( 'gemini' === $p ) {
+                    $clean['providers'][ $p ]['public'] = empty( $row['public'] ) ? 0 : 1;
+                }
                 foreach ( array( 'input_price', 'output_price' ) as $price ) {
                     $clean['providers'][ $p ][ $price ] = self::decimal( $row[ $price ] ?? 0 );
                 }

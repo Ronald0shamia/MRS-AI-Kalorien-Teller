@@ -12,7 +12,7 @@ delete_option( 'mrs_aicp_version' );
 delete_option( 'mrs_aicp_settings' );
 delete_option( 'mrs_aicp_prompts' );
 delete_option( 'mrs_aicp_prompt_history' );
-foreach ( array( 'openai', 'gemini', 'freeai', 'claude' ) as $mrs_aicp_provider ) {
+foreach ( array( 'openai', 'gemini', 'freeai', 'cloudflare', 'claude' ) as $mrs_aicp_provider ) {
     delete_transient( 'mrs_aicp_models_' . $mrs_aicp_provider );
 }
 delete_option( 'mrs_aicp_uninstall_delete_data' );

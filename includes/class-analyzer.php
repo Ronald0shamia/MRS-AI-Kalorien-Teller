@@ -27,13 +27,8 @@ final class MRS_AICP_Analyzer {
             if ( empty( $row['enabled'] ) || '' === $key || '' === $row['model'] ) {
                 continue;
             }
-            // FreeAI is for tests only and never receives visitor photos.
-            if ( $public && 'freeai' === $provider ) {
-                continue;
-            }
-            // FreeAI's auto routes may pick a model that cannot see images and would invent values.
-            if ( 'freeai' === $provider && 0 === strpos( $row['model'], 'auto/' ) ) {
-                $skipped[] = 'FreeAI: ' . __( 'Auto-Routen sind gesperrt. Bitte ein Vision-Modell wählen.', 'mrs-ai-calorie-plate' );
+            // Gemini's free tier must not serve visitors in the EU.
+            if ( $public && 'gemini' === $provider && empty( $row['public'] ) ) {
                 continue;
             }
             // Limits apply to all providers together and are checked before every attempt.
@@ -41,21 +36,21 @@ final class MRS_AICP_Analyzer {
             if ( $limit ) {
                 return new WP_Error( 'mrs_aicp_limit', $limit );
             }
-            $call   = self::call( $provider, $key, $row['model'], $prompt, $mime, $image, (int) $settings['api_timeout'] );
+            $call   = self::call( $provider, $key, $row['model'], $prompt, $mime, $image, (int) $settings['api_timeout'], (string) ( $row['account_id'] ?? '' ) );
             $result = $call['error'] ? null : self::parse( $call['text'] );
             $error  = $call['error'] ?: ( $result ? '' : __( 'Antwort war kein gültiges Ergebnis.', 'mrs-ai-calorie-plate' ) );
             $cost   = ( $call['in'] * (float) $row['input_price'] + $call['out'] * (float) $row['output_price'] ) / 1000000;
             MRS_AICP_Usage::record( $provider, $row['model'], $error, $call['in'], $call['out'], $cost );
 
             if ( $result ) {
-                return $result + array( 'provider' => MRS_AICP_Settings::PROVIDERS[ $provider ], 'model' => $row['model'], 'tokens' => $call['in'] + $call['out'], 'cost' => $cost, 'skipped' => $skipped );
+                return $result + array( 'provider' => MRS_AICP_Settings::PROVIDERS[ $provider ], 'model' => $row['model'], 'tokens' => $call['in'] + $call['out'], 'neurons' => '@cf/google/gemma-4-26b-a4b-it' === $row['model'] ? (int) ceil( ( $call['in'] * 9091 + $call['out'] * 27273 ) / 1000000 ) : 0, 'cost' => $cost, 'skipped' => $skipped );
             }
             $skipped[] = MRS_AICP_Settings::PROVIDERS[ $provider ] . ': ' . $error;
         }
         return new WP_Error( 'mrs_aicp_failed', $skipped ? implode( ' | ', $skipped ) : __( 'Kein Anbieter ist vollständig eingerichtet (aktiviert, Key, Modell).', 'mrs-ai-calorie-plate' ) );
     }
 
-    private static function call( string $provider, string $key, string $model, string $prompt, string $mime, string $image, int $timeout ): array {
+    private static function call( string $provider, string $key, string $model, string $prompt, string $mime, string $image, int $timeout, string $account ): array {
         $out = array( 'text' => '', 'in' => 0, 'out' => 0, 'error' => '' );
         if ( 'gemini' === $provider ) {
             $url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( preg_replace( '#^models/#', '', trim( $model ) ) ) . ':generateContent';
@@ -64,12 +59,14 @@ final class MRS_AICP_Analyzer {
                 'contents' => array( array( 'parts' => array( array( 'text' => $prompt ), array( 'inline_data' => array( 'mime_type' => $mime, 'data' => $image ) ) ) ) ),
                 'generationConfig' => array( 'responseMimeType' => 'application/json' ),
             );
-        } elseif ( 'freeai' === $provider ) {
-            $url     = 'https://www.freeai.com/api/v1/chat/completions';
+        } elseif ( 'cloudflare' === $provider ) {
+            $url     = "https://api.cloudflare.com/client/v4/accounts/$account/ai/v1/chat/completions";
             $headers = array( 'Authorization' => 'Bearer ' . $key );
             $body    = array(
                 'model' => $model,
-                'max_tokens' => 2 * self::MAX_OUTPUT,
+                'max_completion_tokens' => self::MAX_OUTPUT,
+                // Thinking would multiply the output tokens and use up the daily free allocation.
+                'chat_template_kwargs' => array( 'enable_thinking' => false ),
                 'messages' => array( array( 'role' => 'user', 'content' => array(
                     array( 'type' => 'text', 'text' => $prompt ),
                     array( 'type' => 'image_url', 'image_url' => array( 'url' => "data:$mime;base64,$image" ) ),
@@ -97,7 +94,7 @@ final class MRS_AICP_Analyzer {
             $out['error'] = 'HTTP ' . $code . ( 429 === $code ? ' (Kontingent/Ratenlimit)' : '' );
             // Show the provider's reason to the admin; the key is removed first.
             $err    = json_decode( wp_remote_retrieve_body( $response ), true );
-            $reason = str_replace( $key, '***', (string) ( $err['error']['message'] ?? '' ) );
+            $reason = str_replace( $key, '***', (string) ( $err['error']['message'] ?? $err['errors'][0]['message'] ?? '' ) );
             $out['error'] .= ' [Modell: ' . sanitize_text_field( $model ) . ']' . ( $reason ? ' ' . substr( sanitize_text_field( $reason ), 0, 300 ) : '' );
             return $out;
         }
@@ -111,11 +108,7 @@ final class MRS_AICP_Analyzer {
             $u          = $d['usageMetadata'] ?? array();
             $out['in']  = (int) ( $u['promptTokenCount'] ?? 0 );
             $out['out'] = (int) ( $u['candidatesTokenCount'] ?? 0 ) + (int) ( $u['thoughtsTokenCount'] ?? 0 );
-        } elseif ( 'freeai' === $provider ) {
-            // FreeAI may silently switch models; such answers are rejected.
-            if ( ( $d['model'] ?? '' ) !== $model ) {
-                $out['error'] = __( 'FreeAI hat ein anderes Modell verwendet: ', 'mrs-ai-calorie-plate' ) . sanitize_text_field( $d['model'] ?? '?' );
-            }
+        } elseif ( 'cloudflare' === $provider ) {
             $out['text'] = (string) ( $d['choices'][0]['message']['content'] ?? '' );
             $out['in']   = (int) ( $d['usage']['prompt_tokens'] ?? 0 );
             $out['out']  = (int) ( $d['usage']['completion_tokens'] ?? 0 );

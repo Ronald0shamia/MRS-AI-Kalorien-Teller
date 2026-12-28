@@ -3,7 +3,7 @@ Contributors: mrsdigital
 Tags: ai, nutrition, calories, food-analysis
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 
 Modulare technische Basis für ein KI-gestütztes Kalorien- und Mahlzeitenanalyse-Tool.
@@ -18,9 +18,12 @@ Die Basis aus Version 0.1.0 enthält Plugin-Core, Aktivierungslogik, Datenbankgr
 4. Provider- und Limit-Konfiguration vorbereiten.
 
 == External services ==
-Der Verbindungstest ruft auf Knopfdruck die Modellliste von FreeAI (www.freeai.com), Google (generativelanguage.googleapis.com) oder Anthropic (api.anthropic.com) ab. Übertragen wird der hinterlegte API-Key, keine Besucherdaten.
+Der Verbindungstest ruft auf Knopfdruck die Modellliste von Cloudflare (api.cloudflare.com), Google (generativelanguage.googleapis.com) oder Anthropic (api.anthropic.com) ab. Übertragen wird der hinterlegte API-Key, keine Besucherdaten.
 
 == Changelog ==
+= 0.6.0 =
+* Cloudflare Workers AI (Gemma 4) als erster Anbieter, FreeAI entfernt.
+
 = 0.5.0 =
 * Besucher-Frontend per Shortcode [mrs_kalorien_teller] mit Einwilligung und Limits.
 
@@ -31,7 +34,7 @@ Der Verbindungstest ruft auf Knopfdruck die Modellliste von FreeAI (www.freeai.c
 * OpenAI entfernt, FreeAI (nur für Tests) ergänzt.
 
 = 0.3.0 =
-* Testanalyse im Dashboard. Fotos werden an Google, FreeAI oder Anthropic gesendet.
+* Testanalyse im Dashboard. Fotos werden an Google, Cloudflare oder Anthropic gesendet.
 * Automatischer Anbieter-Fallback, Nutzungserfassung, Tages- und Kostenlimits.
 
 = 0.2.0 =

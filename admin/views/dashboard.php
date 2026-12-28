@@ -43,6 +43,7 @@ $check = static function ( string $name, string $label, $on ) {
         </table>
         <p><?php echo esc_html( $result['notes'] ); ?></p>
         <p><?php echo esc_html( sprintf( '%s (%s) · %d Tokens · ca. %.5f USD', $result['provider'], $result['model'], $result['tokens'], $result['cost'] ) ); ?></p>
+        <?php if ( ! empty( $result['neurons'] ) ) : ?><p><?php echo esc_html( sprintf( 'Geschätzter Verbrauch: %1$d Neurons. 10.000 kostenlose Neurons reichen damit für etwa %2$d Analysen pro Tag.', $result['neurons'], floor( 10000 / $result['neurons'] ) ) ); ?></p><?php endif; ?>
         <?php if ( $result['skipped'] ) : ?><p><strong><?php esc_html_e( 'Fallback:', 'mrs-ai-calorie-plate' ); ?></strong> <?php echo esc_html( implode( ' | ', $result['skipped'] ) ); ?></p><?php endif; ?>
     <?php endif; ?>
 <?php elseif ( 'overview' === $tab ) : ?>
@@ -78,7 +79,8 @@ $check = static function ( string $name, string $label, $on ) {
         <?php foreach ( MRS_AICP_Settings::PROVIDERS as $p => $label ) :
             $row = $settings['providers'][ $p ]; $n = "providers][$p]["; $models = MRS_AICP_Providers::models( $p ); ?>
             <tr><th scope="row"><?php echo esc_html( $label ); ?></th><td>
-                <?php if ( 'freeai' === $p ) : ?><p style="color:#b32d2e"><?php esc_html_e( 'Nur mit eigenen Testfotos nutzen: Modellanbieter erhalten die Eingaben und können damit trainieren.', 'mrs-ai-calorie-plate' ); ?></p><?php endif; ?>
+                <?php if ( 'cloudflare' === $p ) : ?><p><label><?php esc_html_e( 'Account-ID', 'mrs-ai-calorie-plate' ); ?><br><input class="regular-text" type="text" name="mrs_aicp[providers][cloudflare][account_id]" value="<?php echo esc_attr( $row['account_id'] ); ?>"></label></p><?php endif; ?>
+                <?php if ( 'gemini' === $p ) : ?><p><?php $check( 'providers][gemini][public', __( 'Auch für Besucher nutzen (nur mit aktivierter Abrechnung)', 'mrs-ai-calorie-plate' ), $row['public'] ?? 0 ); ?></p><?php endif; ?>
                 <p><?php $check( "providers][$p][enabled", __( 'Aktivieren', 'mrs-ai-calorie-plate' ), $row['enabled'] ); ?></p>
                 <p><label><?php esc_html_e( 'Modell-ID', 'mrs-ai-calorie-plate' ); ?><br><input class="regular-text" type="text" list="mrs-models-<?php echo esc_attr( $p ); ?>" name="mrs_aicp[providers][<?php echo esc_attr( $p ); ?>][model]" value="<?php echo esc_attr( $row['model'] ); ?>"></label></p>
                 <datalist id="mrs-models-<?php echo esc_attr( $p ); ?>"><?php foreach ( $models as $m ) : ?><option value="<?php echo esc_attr( $m ); ?>"><?php endforeach; ?></datalist>
