@@ -1,4 +1,4 @@
-.mrs-aicp{--bg:#000;--panel:#171b24;--ink:#fff;--mute:#b6bcc8;--blue:#2563eb;--soft:#eff6ff;--bar:#60a5fa;max-width:44rem;margin:1.5rem auto;padding:1.25rem;background:var(--bg);color:var(--ink);border-radius:16px;box-sizing:border-box}
+.mrs-aicp{--bg:#1F1F1F;--panel:#2a2a2a;--ink:#fff;--mute:#b6bcc8;--blue:#2563eb;--soft:#eff6ff;--bar:#60a5fa;max-width:44rem;margin:1.5rem auto;padding:1.25rem;background:var(--bg);color:var(--ink);border-radius:16px;box-sizing:border-box}
 .mrs-aicp *{box-sizing:border-box}
 .mrs-aicp h3,.mrs-aicp h4,.mrs-aicp h5{color:var(--ink);margin:0 0 .4rem}
 .mrs-aicp p{margin:.3rem 0 1rem}
@@ -18,13 +18,20 @@
 .mrs-aicp-btn:focus-within,.mrs-aicp fieldset input:focus-visible+span,.mrs-aicp button:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
 .mrs-aicp a{color:var(--bar)}
 .mrs-aicp-card{margin-top:1rem;padding:1.1rem;background:var(--panel);border-radius:14px}
-.mrs-aicp-kcal{color:var(--mute)}
-.mrs-aicp-tip{padding:.8rem;margin-bottom:1rem;background:#1e2a44;border-radius:10px}
+.mrs-aicp .mrs-aicp-kcal{color:var(--mute);margin:.2rem 0 1rem}
+.mrs-aicp-kcal strong{font-size:2.8rem;line-height:1.1;color:var(--ink)}
+.mrs-aicp-tip{padding:.8rem;margin-bottom:1rem;background:#303846;border-radius:10px}
 .mrs-aicp-tip p{margin:.3rem 0 0}
 .mrs-aicp-row{display:grid;grid-template-columns:1fr auto;gap:.35rem;padding:.6rem 0}
 .mrs-aicp-level{color:var(--bar);text-transform:capitalize}
-.mrs-aicp-track{grid-column:1/-1;height:4px;background:#343a46;border-radius:2px}
+.mrs-aicp-track{grid-column:1/-1;height:4px;background:#454545;border-radius:2px}
 .mrs-aicp-track div{height:100%;background:var(--bar);border-radius:2px}
 .mrs-aicp ul{padding:0;list-style:none}
-.mrs-aicp li{padding:.6rem 0;border-top:1px solid #343a46}
+.mrs-aicp li{padding:.6rem 0;border-top:1px solid #454545}
 .mrs-aicp-note{font-size:.8rem;color:var(--mute)}
+
+.mrs-aicp.has-photo .mrs-aicp-drop svg,.mrs-aicp.has-photo .mrs-aicp-drop>strong{display:none}
+.mrs-aicp.has-photo img{max-height:9rem}
+.mrs-aicp-result{scroll-margin-top:5rem}
+.mrs-aicp li input{width:6rem;margin:.3rem 0;padding:.3rem .5rem;border:1px solid #666;border-radius:8px;background:var(--bg);color:var(--ink)}
+.mrs-aicp li label{display:block}

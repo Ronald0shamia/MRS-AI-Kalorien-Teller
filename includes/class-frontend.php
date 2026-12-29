@@ -16,7 +16,7 @@ final class MRS_AICP_Frontend {
         $de = array(
             'sub' => 'Ein Foto genügt, um eine Einschätzung deiner Nährwerte zu erhalten.', 'shoot' => 'Dein Essen fotografieren', 'choose' => 'Foto auswählen', 'meal' => 'Deine Mahlzeit',
             'breakfast' => 'Frühstück', 'lunch' => 'Mittag', 'dinner' => 'Abend', 'snack' => 'Snack', 'need' => 'Bitte wähle zuerst ein Foto.', 'tip' => 'KI-Tipp', 'breakdown' => 'Nährwerte im Überblick', 'details' => 'Alle Lebensmittel',
-            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
+            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
             'title' => 'Analysiere deinen Teller.', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Jetzt analysieren',
             'wait' => 'Dein Foto wird analysiert …', 'none' => 'Auf dem Foto wurde kein Essen erkannt.', 'error' => 'Das hat leider nicht geklappt. Bitte versuche es später erneut.',
             'badimg' => 'Dieses Bildformat kann nicht gelesen werden. Bitte nutze JPG oder PNG.', 'total' => 'Geschätzt', 'privacy' => 'Datenschutzerklärung',
@@ -26,7 +26,7 @@ final class MRS_AICP_Frontend {
         $en = array(
             'sub' => 'One photo is enough to estimate your nutrition values.', 'shoot' => 'Photograph your food', 'choose' => 'Choose photo', 'meal' => 'Your meal',
             'breakfast' => 'Breakfast', 'lunch' => 'Lunch', 'dinner' => 'Dinner', 'snack' => 'Snack', 'need' => 'Please choose a photo first.', 'tip' => 'AI tip', 'breakdown' => 'Nutrition breakdown', 'details' => 'All foods',
-            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
+            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
             'title' => 'Analyze your plate.', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
             'wait' => 'Analyzing your photo …', 'none' => 'No food was found in the photo.', 'error' => 'That did not work. Please try again later.',
             'badimg' => 'This image format cannot be read. Please use JPG or PNG.', 'total' => 'Estimated', 'privacy' => 'Privacy policy',
@@ -122,18 +122,10 @@ final class MRS_AICP_Frontend {
         return '';
     }
 
-    /** Rates a meal against its share of adult daily reference amounts (about 2,000 kcal). */
-    private static function levels( array $totals, int $share ): array {
-        $daily  = array( 'protein_g' => 50, 'fiber_g' => 25, 'added_sugar_g' => 50, 'fat_g' => 70, 'carbs_g' => 260 );
-        $levels = array();
-        foreach ( $daily as $key => $amount ) {
-            if ( null === ( $totals[ $key ] ?? null ) ) {
-                continue;
-            }
-            $ratio          = $totals[ $key ] / ( $amount * max( 5, $share ) / 100 );
-            $levels[ $key ] = array( 'level' => $ratio < 0.67 ? 'low' : ( $ratio <= 1.33 ? 'moderate' : 'high' ), 'fill' => (int) round( min( 1, $ratio / 2 ) * 100 ) );
-        }
-        return $levels;
+    /** The meal's share of adult daily reference amounts (about 2,000 kcal). */
+    private static function reference( int $share ): array {
+        $daily = array( 'protein_g' => 50, 'fiber_g' => 25, 'added_sugar_g' => 50, 'fat_g' => 70, 'carbs_g' => 260 );
+        return array_map( static function ( $amount ) use ( $share ) { return $amount * max( 5, $share ) / 100; }, $daily );
     }
 
     public function analyze( WP_REST_Request $request ) {
@@ -162,7 +154,7 @@ final class MRS_AICP_Frontend {
             // Provider details stay internal.
             return new WP_Error( 'mrs_aicp_failed', self::texts( $s['default_language'] )['error'], array( 'status' => 502 ) );
         }
-        $result['levels'] = self::levels( $result['totals'], (int) ( $s['meal_distribution'][ $meal ] ?? 30 ) );
-        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'title', 'tip', 'processing', 'levels', 'items', 'totals', 'notes' ) ) ) );
+        $result['ref'] = self::reference( (int) ( $s['meal_distribution'][ $meal ] ?? 30 ) );
+        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'title', 'tip', 'processing', 'ref', 'items', 'totals', 'notes' ) ) ) );
     }
 }

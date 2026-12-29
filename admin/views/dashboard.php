@@ -46,7 +46,23 @@ $check = static function ( string $name, string $label, $on ) {
         <?php if ( ! empty( $result['neurons'] ) ) : ?><p><?php echo esc_html( sprintf( 'Geschätzter Verbrauch: %1$d Neurons. 10.000 kostenlose Neurons reichen damit für etwa %2$d Analysen pro Tag.', $result['neurons'], floor( 10000 / $result['neurons'] ) ) ); ?></p><?php endif; ?>
         <?php if ( $result['skipped'] ) : ?><p><strong><?php esc_html_e( 'Fallback:', 'mrs-ai-calorie-plate' ); ?></strong> <?php echo esc_html( implode( ' | ', $result['skipped'] ) ); ?></p><?php endif; ?>
     <?php endif; ?>
-<?php elseif ( 'overview' === $tab ) : ?>
+<?php elseif ( 'overview' === $tab ) : $stats = MRS_AICP_Usage::statistics(); ?>
+    <h2><?php esc_html_e( 'Nutzung', 'mrs-ai-calorie-plate' ); ?></h2>
+    <table class="widefat striped" style="max-width:700px">
+        <thead><tr><th>Zeitraum</th><th>Analysen</th><th>Fehlversuche</th><th>Tokens</th><th>Ø Tokens je Analyse</th></tr></thead>
+        <tbody>
+        <?php foreach ( $stats['periods'] as $label => $p ) : $done = (int) ( $p['ok'] ?? 0 ); ?>
+            <tr><td><?php echo esc_html( $label ); ?></td><td><?php echo (int) $done; ?></td><td><?php echo (int) ( $p['failed'] ?? 0 ); ?></td><td><?php echo (int) ( $p['tokens'] ?? 0 ); ?></td><td><?php echo $done ? (int) round( $p['tokens'] / $done ) : '–'; ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <h2><?php esc_html_e( 'Heute noch verfügbar', 'mrs-ai-calorie-plate' ); ?></h2>
+    <?php $left = max( 0, 10000 - $stats['neurons'] ); ?>
+    <p><strong><?php echo esc_html( sprintf( 'Cloudflare: ca. %1$d von 10.000 Neurons frei (%2$d verbraucht).', $left, $stats['neurons'] ) ); ?></strong>
+    <?php echo $stats['per_analysis'] > 0 ? esc_html( sprintf( 'Das reicht für etwa %d weitere Analysen.', floor( $left / $stats['per_analysis'] ) ) ) : ''; ?></p>
+    <p><?php echo esc_html( sprintf( 'Dein Tageslimit im Plugin: noch %1$d von %2$d Analysen.', max( 0, $settings['global_daily_limit'] - $stats['today'] ), $settings['global_daily_limit'] ) ); ?></p>
+    <p class="description"><?php esc_html_e( 'Neurons sind aus den Tokens berechnet (nur Gemma 4 über dieses Plugin) und werden um 00:00 UTC zurückgesetzt. Verbindlich ist das Cloudflare-Dashboard.', 'mrs-ai-calorie-plate' ); ?></p>
+    <h2><?php esc_html_e( 'Anbieter', 'mrs-ai-calorie-plate' ); ?></h2>
     <table class="widefat striped" style="max-width:700px;margin-top:20px">
         <thead><tr><th><?php esc_html_e( 'Anbieter', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Aktiviert', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'API-Key', 'mrs-ai-calorie-plate' ); ?></th><th><?php esc_html_e( 'Modell', 'mrs-ai-calorie-plate' ); ?></th></tr></thead>
         <tbody>

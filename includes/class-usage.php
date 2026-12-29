@@ -12,6 +12,27 @@ final class MRS_AICP_Usage {
         ), ARRAY_A );
     }
 
+    /** Figures for the overview tab. Periods follow the site's time zone, neurons the UTC day. */
+    public static function statistics(): array {
+        global $wpdb;
+        $periods = array( 'Heute' => wp_date( 'Y-m-d' ), 'Letzte 7 Tage' => wp_date( 'Y-m-d', time() - 6 * DAY_IN_SECONDS ), 'Letzte 30 Tage' => wp_date( 'Y-m-d', time() - 29 * DAY_IN_SECONDS ), 'Gesamt' => '1970-01-01' );
+        $rows    = array();
+        foreach ( $periods as $label => $from ) {
+            $rows[ $label ] = (array) $wpdb->get_row( $wpdb->prepare(
+                "SELECT COALESCE(SUM(successful_analyses),0) AS ok, COALESCE(SUM(failed_analyses),0) AS failed, COALESCE(SUM(total_tokens),0) AS tokens FROM {$wpdb->prefix}mrs_aicp_daily_stats WHERE stat_date >= %s",
+                $from
+            ), ARRAY_A );
+        }
+        $cf = (array) $wpdb->get_row( $wpdb->prepare(
+            "SELECT COALESCE(SUM(input_tokens),0) AS input, COALESCE(SUM(output_tokens),0) AS output, COALESCE(SUM(status = 'success'),0) AS ok FROM {$wpdb->prefix}mrs_aicp_usage WHERE provider = 'cloudflare' AND created_at >= %s",
+            gmdate( 'Y-m-d 00:00:00' )
+        ), ARRAY_A );
+        // Rates of the default model @cf/google/gemma-4-26b-a4b-it.
+        $used = ( (int) ( $cf['input'] ?? 0 ) * 9091 + (int) ( $cf['output'] ?? 0 ) * 27273 ) / 1000000;
+        $ok   = (int) ( $cf['ok'] ?? 0 );
+        return array( 'periods' => $rows, 'neurons' => (int) ceil( $used ), 'per_analysis' => $ok ? $used / $ok : 0.0, 'today' => (int) self::since( 'today' )['analyses'] );
+    }
+
     public static function limit_reached( array $s ): string {
         $day = self::since( 'today' );
         if ( (int) $day['analyses'] >= (int) $s['global_daily_limit'] ) {
