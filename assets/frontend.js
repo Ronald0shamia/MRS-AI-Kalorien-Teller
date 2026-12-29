@@ -1,13 +1,13 @@
 document.querySelectorAll('.mrs-aicp').forEach((box) => {
   const t = mrsAicp.t, form = box.querySelector('form'), input = box.querySelector('input[type=file]');
-  const out = box.querySelector('.mrs-aicp-result'), img = box.querySelector('img'), button = box.querySelector('button');
+  const out = box.querySelector('.mrs-aicp-result'), img = box.querySelector('img'), button = box.querySelector('button[type=submit]');
   const add = (parent, tag, text) => { const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); return el; };
   const say = (text) => { out.textContent = ''; add(out, 'p', text); };
 
   // Shrinks the photo in the browser; re-encoding also removes EXIF data such as the location.
   const shrink = async (file) => {
     const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
@@ -25,11 +25,49 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
     add(track, 'div', '').style.width = `${Math.max(4, fill)}%`;
   };
 
+  const show = (r) => {
+    render(r);
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    out.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  // Barcode: decoded in the browser, looked up through our own server.
+  const [scan, number, search] = box.querySelectorAll('.mrs-aicp-barcode input, .mrs-aicp-barcode button');
+  const lookup = async (code) => {
+    if (!/^\d{8,14}$/.test(code)) { say(t.nocode); return; }
+    say(t.wait);
+    try {
+      const url = new URL(mrsAicp.product + code, location.href);
+      url.searchParams.set('meal', new FormData(form).get('meal'));
+      const res = await fetch(url, { headers: mrsAicp.nonce ? { 'X-WP-Nonce': mrsAicp.nonce } : {} });
+      const r = await res.json();
+      if (res.ok) show(r); else say(r.message || t.error);
+    } catch { say(t.error); }
+  };
+  const library = () => window.ZXing || new Promise((ok, fail) => {
+    const s = add(document.head, 'script', ''); s.onload = ok; s.onerror = fail; s.src = mrsAicp.zxing;
+  });
+  scan.addEventListener('change', async () => {
+    if (!scan.files[0]) return;
+    say(t.wait);
+    try {
+      await library();
+      const url = URL.createObjectURL(await shrink(scan.files[0]));
+      const found = await new window.ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
+      number.value = found.getText();
+      await lookup(number.value);
+    } catch { say(t.nocode); }
+    scan.value = '';
+  });
+  search.addEventListener('click', () => lookup(number.value.trim()));
+  number.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookup(number.value.trim()); } });
+
   // Corrected portions are recalculated in the browser, without another AI request.
   const render = (r) => {
     out.textContent = '';
     const card = add(out, 'div', ''); card.className = 'mrs-aicp-card';
     add(card, 'h4', r.title || t.total);
+    add(card, 'p', t[r.source] || t.estimate).className = 'mrs-aicp-note';
     const kcal = add(card, 'p', ''); kcal.className = 'mrs-aicp-kcal';
     if (r.tip) { const tip = add(card, 'div', ''); tip.className = 'mrs-aicp-tip'; add(tip, 'strong', t.tip); add(tip, 'p', r.tip); }
     add(card, 'h5', t.breakdown);
@@ -48,7 +86,10 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
         const ratio = sum(key) / r.ref[key];
         bar(bars, label, ratio < 0.67 ? 'low' : ratio <= 1.33 ? 'moderate' : 'high', Math.min(1, ratio / 2) * 100);
       };
-      row('protein_g', t.protein); row('fiber_g', t.fiber);
+      // Protein is rated by its share of the energy, so large portions do not look protein-rich.
+      const share = sum('kcal') ? (sum('protein_g') * 4) / sum('kcal') : 0;
+      bar(bars, t.protein, share < 0.12 ? 'low' : share < 0.2 ? 'moderate' : 'high', Math.min(1, share / 0.3) * 100);
+      row('fiber_g', t.fiber);
       if (r.processing) bar(bars, t.processing, r.processing, { low: 15, moderate: 50, high: 90 }[r.processing]);
       row('added_sugar_g', t.sugar); row('fat_g', t.fat); row('carbs_g', t.carbs);
     };
@@ -68,7 +109,7 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
         const v = {};
         ['kcal', 'protein_g', 'carbs_g', 'fat_g'].forEach((k) => { v[k] = item[k] * factors[n]; });
         title.textContent = `${item.name}: ${Math.round(v.kcal)} kcal`;
-        info.textContent = `${sums(v)}, ${t.confidence}: ${t[item.confidence] || t.low}`;
+        info.textContent = sums(v) + (item.confidence ? `, ${t.confidence}: ${t[item.confidence] || t.low}` : '');
       };
       grams.addEventListener('input', () => {
         if (grams.value === '' || !item.grams) return;
@@ -76,6 +117,14 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
         show(); update();
       });
       show();
+      if (r.items.length === 1 && r.package_g > item.grams && item.grams) {
+        const choice = document.createElement('div'); choice.className = 'mrs-aicp-choice';
+        [[t.serving, item.grams], [t.package, r.package_g]].forEach(([name, g]) => {
+          const b = add(choice, 'button', `${name} (${Math.round(g)} g)`); b.type = 'button';
+          b.addEventListener('click', () => { grams.value = Math.round(g); grams.dispatchEvent(new Event('input')); });
+        });
+        card.insertBefore(choice, kcal);
+      }
     });
     if (r.notes) add(card, 'p', r.notes);
     update();
@@ -102,9 +151,7 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
       const r = await res.json();
       if (!res.ok) { say(r.message || t.error); return; }
       if (r.status === 'no_food') { say(t.none); return; }
-      render(r);
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      out.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+      show(r);
     } catch { say(t.error); }
     finally { button.disabled = false; }
   });

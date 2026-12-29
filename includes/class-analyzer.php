@@ -3,7 +3,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** Sends one meal photo to the providers in the configured order. The image is never stored. */
 final class MRS_AICP_Analyzer {
-    private const SCHEMA = 'Antwortformat (nur JSON): {"status":"ok"|"no_food","title":"","tip":"","processing":"low"|"moderate"|"high","items":[{"name":"","grams":0,"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"added_sugar_g":0,"confidence":"low"|"medium"|"high"}],"notes":""}';
+    private const SCHEMA = 'Antwortformat (nur JSON): {"status":"ok"|"no_food","title":"","tip":"","processing":"low"|"moderate"|"high","source":"label"|"estimate","package_g":0,"items":[{"name":"","grams":0,"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"fiber_g":0,"added_sugar_g":0,"confidence":"low"|"medium"|"high"}],"notes":""}';
     private const MAX_OUTPUT = 4000;
 
     /** @return array|WP_Error */
@@ -20,6 +20,8 @@ final class MRS_AICP_Analyzer {
         $image  = base64_encode( file_get_contents( $path ) );
         $prompt = MRS_AICP_Prompts::get( $lang ) . "\n\n" . self::SCHEMA . ( 'en_US' === $lang ? "\nWrite names and notes in English." : "\nNamen und Hinweise auf Deutsch." );
         $prompt .= "\ntitle: short dish name. tip: one friendly sentence about this meal, without medical or health claims.";
+        $prompt .= "\nIf a nutrition label is readable: source=label, one item with exactly the printed values for ONE serving, grams = serving size. Otherwise source=estimate. Packaged product: package_g = total weight of the package (servings per container times serving size), else 0; without a label give one typical serving, not the whole package.";
+        $prompt .= "\nprocessing=high for chips, sweets, soft drinks, sausages and ready meals.";
         $meals   = array( 'breakfast', 'lunch', 'dinner', 'snack' );
         $prompt .= in_array( $meal, $meals, true ) ? " Meal: $meal." : '';
         $skipped = array();
@@ -154,7 +156,14 @@ final class MRS_AICP_Analyzer {
         if ( 'ok' === $d['status'] && ! $items ) {
             return null;
         }
-        return array( 'status' => $d['status'], 'items' => $items, 'totals' => $totals + $extra,
+        // Safety net for obvious cases the model rates too low.
+        $names = ( $d['title'] ?? '' ) . ' ' . implode( ' ', array_column( $items, 'name' ) );
+        if ( 1 === count( $items ) && preg_match( '/chips|schokolade|gummibär|cola\b|limonade|keks/iu', $names ) ) {
+            $d['processing'] = 'high';
+        }
+        return array( 'source' => 'label' === ( $d['source'] ?? '' ) ? 'label' : 'estimate',
+            'package_g' => is_numeric( $d['package_g'] ?? null ) ? min( 10000, max( 0, (float) $d['package_g'] ) ) : 0,
+            'status' => $d['status'], 'items' => $items, 'totals' => $totals + $extra,
             'title' => sanitize_text_field( $d['title'] ?? '' ), 'tip' => sanitize_text_field( $d['tip'] ?? '' ),
             'processing' => in_array( $d['processing'] ?? '', array( 'low', 'moderate', 'high' ), true ) ? $d['processing'] : '', 'notes' => sanitize_text_field( $d['notes'] ?? '' ) );
     }

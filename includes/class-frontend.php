@@ -16,7 +16,8 @@ final class MRS_AICP_Frontend {
         $de = array(
             'sub' => 'Ein Foto genügt, um eine Einschätzung deiner Nährwerte zu erhalten.', 'shoot' => 'Dein Essen fotografieren', 'choose' => 'Foto auswählen', 'meal' => 'Deine Mahlzeit',
             'breakfast' => 'Frühstück', 'lunch' => 'Mittag', 'dinner' => 'Abend', 'snack' => 'Snack', 'need' => 'Bitte wähle zuerst ein Foto.', 'tip' => 'KI-Tipp', 'breakdown' => 'Nährwerte im Überblick', 'details' => 'Alle Lebensmittel',
-            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
+            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'scan' => 'Barcode fotografieren', 'code' => 'oder Nummer eingeben', 'find' => 'Suchen', 'nocode' => 'Kein Barcode erkannt. Bitte näher herangehen oder die Nummer eingeben.',
+            'label' => 'Von der KI vom Etikett gelesen. Bitte mit der Packung vergleichen.', 'estimate' => 'Aus dem Foto geschätzt.', 'database' => 'Daten: Open Food Facts (ODbL)', 'serving' => 'Portion', 'package' => 'Ganze Packung', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
             'title' => 'Analysiere deinen Teller.', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Jetzt analysieren',
             'wait' => 'Dein Foto wird analysiert …', 'none' => 'Auf dem Foto wurde kein Essen erkannt.', 'error' => 'Das hat leider nicht geklappt. Bitte versuche es später erneut.',
             'badimg' => 'Dieses Bildformat kann nicht gelesen werden. Bitte nutze JPG oder PNG.', 'total' => 'Geschätzt', 'privacy' => 'Datenschutzerklärung',
@@ -26,7 +27,8 @@ final class MRS_AICP_Frontend {
         $en = array(
             'sub' => 'One photo is enough to estimate your nutrition values.', 'shoot' => 'Photograph your food', 'choose' => 'Choose photo', 'meal' => 'Your meal',
             'breakfast' => 'Breakfast', 'lunch' => 'Lunch', 'dinner' => 'Dinner', 'snack' => 'Snack', 'need' => 'Please choose a photo first.', 'tip' => 'AI tip', 'breakdown' => 'Nutrition breakdown', 'details' => 'All foods',
-            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
+            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'scan' => 'Photograph barcode', 'code' => 'or enter the number', 'find' => 'Search', 'nocode' => 'No barcode found. Move closer or enter the number.',
+            'label' => 'Read from the label by AI. Please compare with the package.', 'estimate' => 'Estimated from the photo.', 'database' => 'Data: Open Food Facts (ODbL)', 'serving' => 'Serving', 'package' => 'Whole package', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
             'title' => 'Analyze your plate.', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
             'wait' => 'Analyzing your photo …', 'none' => 'No food was found in the photo.', 'error' => 'That did not work. Please try again later.',
             'badimg' => 'This image format cannot be read. Please use JPG or PNG.', 'total' => 'Estimated', 'privacy' => 'Privacy policy',
@@ -47,6 +49,8 @@ final class MRS_AICP_Frontend {
         wp_enqueue_script( 'mrs-aicp', MRS_AICP_URL . 'assets/frontend.js', array(), MRS_AICP_VERSION, true );
         wp_localize_script( 'mrs-aicp', 'mrsAicp', array(
             'url' => esc_url_raw( rest_url( 'mrs-ai-calorie/v1/analyze' ) ),
+            'product' => esc_url_raw( rest_url( 'mrs-ai-calorie/v1/product/' ) ),
+            'zxing' => MRS_AICP_URL . 'assets/zxing.min.js?ver=0.21.3',
             // Only logged-in users need a nonce; cached pages would otherwise serve expired ones.
             'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
             't' => $t,
@@ -69,6 +73,11 @@ final class MRS_AICP_Frontend {
                         <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><i aria-hidden="true"><?php echo esc_html( $icon ); ?></i><?php echo esc_html( $t[ $meal ] ); ?></span></label>
                     <?php endforeach; ?>
                 </fieldset>
+                <div class="mrs-aicp-barcode">
+                    <label class="mrs-aicp-btn"><?php echo esc_html( $t['scan'] ); ?><input type="file" accept="image/*" capture="environment"></label>
+                    <input type="text" inputmode="numeric" maxlength="14" placeholder="<?php echo esc_attr( $t['code'] ); ?>" aria-label="<?php echo esc_attr( $t['code'] ); ?>">
+                    <button type="button"><?php echo esc_html( $t['find'] ); ?></button>
+                </div>
                 <?php if ( $s['consent_required'] ) : ?>
                     <label><input type="checkbox" name="consent" value="1" required> <?php echo esc_html( $consent ); ?></label>
                 <?php endif; ?>
@@ -85,6 +94,11 @@ final class MRS_AICP_Frontend {
     }
 
     public function routes(): void {
+        register_rest_route( 'mrs-ai-calorie/v1', '/product/(?P<code>\d{8,14})', array(
+            'methods' => 'GET',
+            'callback' => array( $this, 'product' ),
+            'permission_callback' => static function () { return self::allowed(); },
+        ) );
         register_rest_route( 'mrs-ai-calorie/v1', '/analyze', array(
             'methods' => 'POST',
             'callback' => array( $this, 'analyze' ),
@@ -128,6 +142,16 @@ final class MRS_AICP_Frontend {
         return array_map( static function ( $amount ) use ( $share ) { return $amount * max( 5, $share ) / 100; }, $daily );
     }
 
+    public function product( WP_REST_Request $request ) {
+        $result = MRS_AICP_Products::find( (string) $request['code'] );
+        if ( is_wp_error( $result ) ) {
+            return $result;
+        }
+        $meal          = sanitize_key( (string) $request->get_param( 'meal' ) );
+        $result['ref'] = self::reference( (int) ( MRS_AICP_Settings::get( 'meal_distribution' )[ $meal ] ?? 30 ) );
+        return rest_ensure_response( $result );
+    }
+
     public function analyze( WP_REST_Request $request ) {
         $s    = MRS_AICP_Settings::get_all();
         $file = $request->get_file_params()['photo'] ?? array();
@@ -155,6 +179,6 @@ final class MRS_AICP_Frontend {
             return new WP_Error( 'mrs_aicp_failed', self::texts( $s['default_language'] )['error'], array( 'status' => 502 ) );
         }
         $result['ref'] = self::reference( (int) ( $s['meal_distribution'][ $meal ] ?? 30 ) );
-        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'title', 'tip', 'processing', 'ref', 'items', 'totals', 'notes' ) ) ) );
+        return rest_ensure_response( array_intersect_key( $result, array_flip( array( 'status', 'source', 'package_g', 'title', 'tip', 'processing', 'ref', 'items', 'totals', 'notes' ) ) ) );
     }
 }

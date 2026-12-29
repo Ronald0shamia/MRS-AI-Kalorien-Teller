@@ -35,3 +35,8 @@
 .mrs-aicp-result{scroll-margin-top:5rem}
 .mrs-aicp li input{width:6rem;margin:.3rem 0;padding:.3rem .5rem;border:1px solid #666;border-radius:8px;background:var(--bg);color:var(--ink)}
 .mrs-aicp li label{display:block}
+.mrs-aicp-barcode{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+.mrs-aicp-barcode label{grid-column:1/-1}
+.mrs-aicp-barcode input[type=text]{min-width:0;padding:.7rem;border:1px solid #666;border-radius:10px;background:var(--panel);color:var(--ink)}
+.mrs-aicp .mrs-aicp-barcode button{width:auto}
+.mrs-aicp-choice{display:flex;gap:.5rem;margin:.3rem 0}
