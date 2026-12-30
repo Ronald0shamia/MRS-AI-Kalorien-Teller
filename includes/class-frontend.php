@@ -82,15 +82,15 @@ final class MRS_AICP_Frontend {
                     <button type="button"><?php echo esc_html( $t['find'] ); ?></button></div>
                 </div>
                 <fieldset><legend><?php echo esc_html( $t['meal'] ); ?></legend>
-                    <?php foreach ( array( 'breakfast' => '🌅', 'lunch' => '☀️', 'dinner' => '🌇', 'snack' => '🍪' ) as $meal => $icon ) : ?>
-                        <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><i aria-hidden="true"><?php echo esc_html( $icon ); ?></i><?php echo esc_html( $t[ $meal ] ); ?></span></label>
+                    <?php foreach ( array( 'breakfast', 'lunch', 'dinner', 'snack' ) as $meal ) : ?>
+                        <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><?php echo esc_html( $t[ $meal ] ); ?></span></label>
                     <?php endforeach; ?>
                 </fieldset>
+                <?php $link = $s['privacy_url'] ? sprintf( '<a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $s['privacy_url'] ), esc_html( $t['privacy'] ) ) : ''; ?>
                 <?php if ( $s['consent_required'] ) : ?>
-                    <label class="mrs-aicp-consent"><input type="checkbox" name="consent" value="1" required> <?php echo esc_html( $consent ); ?></label>
-                <?php endif; ?>
-                <?php if ( $s['privacy_url'] ) : ?>
-                    <a href="<?php echo esc_url( $s['privacy_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $t['privacy'] ); ?></a>
+                    <label class="mrs-aicp-consent"><input type="checkbox" name="consent" value="1" required><span><?php echo esc_html( $consent ) . ( $link ? ' ' . $link : '' ); ?></span></label>
+                <?php elseif ( $link ) : ?>
+                    <p class="mrs-aicp-consent"><?php echo $link; ?></p>
                 <?php endif; ?>
                 <button type="submit"><?php echo esc_html( $t['send'] ); ?></button>
             </form>

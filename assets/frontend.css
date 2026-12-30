@@ -48,3 +48,23 @@
 .mrs-aicp .mrs-aicp-barcode button{width:auto}
 .mrs-aicp .mrs-aicp-barcode>.mrs-aicp-btn{justify-self:stretch}
 .mrs-aicp .mrs-aicp-photo>.mrs-aicp-btn{justify-self:stretch}
+/* Uniform spacing; theme margins on form elements are reset. */
+.mrs-aicp{--gap:24px;padding:var(--gap)}
+.mrs-aicp h3{margin:0 0 8px}
+.mrs-aicp h3+p{margin:0 0 var(--gap)}
+.mrs-aicp form{gap:var(--gap)}
+.mrs-aicp form>*,.mrs-aicp form label{margin:0}
+.mrs-aicp fieldset{gap:12px;min-width:0}
+.mrs-aicp legend{margin:0 0 12px;padding:0}
+.mrs-aicp fieldset span{padding:14px 4px;background:var(--panel)}
+.mrs-aicp fieldset input:checked+span{background:#303846}
+.mrs-aicp-modes{gap:12px}
+.mrs-aicp .mrs-aicp-drop{padding:0;gap:12px;background:none;color:var(--ink)}
+.mrs-aicp .mrs-aicp-barcode input[type=text]{background:var(--panel);color:var(--ink);border-color:#666}
+.mrs-aicp .mrs-aicp-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.5}
+.mrs-aicp-consent input{flex:none;width:20px;height:20px;margin:2px 0 0}
+.mrs-aicp-card{margin-top:var(--gap);padding:var(--gap)}
+.mrs-aicp>.mrs-aicp-note{margin:var(--gap) 0 0}
+@media (max-width:600px){.mrs-aicp{--gap:20px}}
+@media (max-width:380px){.mrs-aicp fieldset{grid-template-columns:repeat(2,1fr)}.mrs-aicp-barcode>div{flex-direction:column}.mrs-aicp .mrs-aicp-barcode button{width:100%}}
+.mrs-aicp button,.mrs-aicp .mrs-aicp-btn{font-family:inherit;font-size:1rem;font-weight:700;line-height:1.3}
