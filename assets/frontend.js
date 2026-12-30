@@ -2,6 +2,20 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
   const t = mrsAicp.t, form = box.querySelector('form'), input = box.querySelector('input[type=file]');
   const out = box.querySelector('.mrs-aicp-result'), img = box.querySelector('img'), button = box.querySelector('button[type=submit]');
   const add = (parent, tag, text) => { const el = document.createElement(tag); el.textContent = text; parent.appendChild(el); return el; };
+  // One panel at a time: camera, upload or barcode.
+  const panel = box.querySelector('.mrs-aicp-photo'), barcode = box.querySelector('.mrs-aicp-barcode');
+  const setMode = (mode) => {
+    const isCode = mode === 'barcode';
+    panel.hidden = isCode; barcode.hidden = !isCode; button.hidden = isCode;
+    const consent = box.querySelector('.mrs-aicp-consent');
+    if (consent) consent.hidden = isCode;
+    if (mode === 'camera') input.setAttribute('capture', 'environment'); else input.removeAttribute('capture');
+    if (!isCode) panel.querySelector('.mrs-aicp-btn span').textContent = t[`mode_${mode}_btn`];
+    input.value = ''; img.hidden = true; out.textContent = '';
+    box.classList.remove('has-photo');
+  };
+  box.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => setMode(r.value)));
+
   const say = (text) => { out.textContent = ''; add(out, 'p', text); };
 
   // Shrinks the photo in the browser; re-encoding also removes EXIF data such as the location.
@@ -79,7 +93,8 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
       const sum = (key) => r.items.reduce((total, item, n) => total + (item[key] || 0) * factors[n], 0);
       kcal.textContent = '';
       add(kcal, 'strong', Math.round(sum('kcal')));
-      add(kcal, 'span', ` kcal (${t.total.toLowerCase()})`);
+      const weight = r.items.reduce((total, item, n) => total + item.grams * factors[n], 0);
+      add(kcal, 'span', r.source === 'database' ? ` kcal in ${Math.round(weight)} g` : ` kcal (${t.total.toLowerCase()})`);
       bars.textContent = '';
       const row = (key, label) => {
         if (r.totals[key] === null) return;

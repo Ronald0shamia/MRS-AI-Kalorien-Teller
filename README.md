@@ -3,7 +3,7 @@ Contributors: mrsdigital
 Tags: ai, nutrition, calories, food-analysis
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv2 or later
 
 Modulare technische Basis für ein KI-gestütztes Kalorien- und Mahlzeitenanalyse-Tool.
@@ -21,6 +21,9 @@ Die Basis aus Version 0.1.0 enthält Plugin-Core, Aktivierungslogik, Datenbankgr
 Der Verbindungstest ruft auf Knopfdruck die Modellliste von Cloudflare (api.cloudflare.com), Google (generativelanguage.googleapis.com) oder Anthropic (api.anthropic.com) ab. Übertragen wird der hinterlegte API-Key, keine Besucherdaten.
 
 == Changelog ==
+= 0.9.1 =
+* Umschaltleiste Scanner, Hochladen, Barcode.
+
 = 0.9.0 =
 * Barcode-Suche über Open Food Facts (world.openfoodfacts.org; übertragen werden Barcode, Admin-E-Mail als Kontakt und die Server-IP). Daten unter ODbL.
 * Portion oder ganze Packung, faire Einstufung. Enthält ZXing (Apache 2.0).

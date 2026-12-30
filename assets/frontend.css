@@ -35,8 +35,16 @@
 .mrs-aicp-result{scroll-margin-top:5rem}
 .mrs-aicp li input{width:6rem;margin:.3rem 0;padding:.3rem .5rem;border:1px solid #666;border-radius:8px;background:var(--bg);color:var(--ink)}
 .mrs-aicp li label{display:block}
-.mrs-aicp-barcode{display:grid;grid-template-columns:1fr auto;gap:.5rem}
-.mrs-aicp-barcode label{grid-column:1/-1}
-.mrs-aicp-barcode input[type=text]{min-width:0;padding:.7rem;border:1px solid #666;border-radius:10px;background:var(--panel);color:var(--ink)}
-.mrs-aicp .mrs-aicp-barcode button{width:auto}
 .mrs-aicp-choice{display:flex;gap:.5rem;margin:.3rem 0}
+.mrs-aicp [hidden]{display:none!important}
+.mrs-aicp-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.mrs-aicp-modes input{position:absolute;opacity:0;width:1px;height:1px}
+.mrs-aicp-modes span{display:grid;justify-items:center;gap:.3rem;padding:.8rem .2rem;border-radius:14px;background:var(--panel);color:var(--mute);font-weight:600;font-size:.9rem;cursor:pointer}
+.mrs-aicp-modes svg{width:1.7rem;height:1.7rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mrs-aicp-modes input:checked+span{background:#fff;color:#111}
+.mrs-aicp-modes input:focus-visible+span{outline:3px solid var(--bar);outline-offset:2px}
+.mrs-aicp-barcode>div{display:flex;gap:.5rem;width:100%}
+.mrs-aicp-barcode input[type=text]{flex:1;min-width:0;padding:.7rem;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#111}
+.mrs-aicp .mrs-aicp-barcode button{width:auto}
+.mrs-aicp .mrs-aicp-barcode>.mrs-aicp-btn{justify-self:stretch}
+.mrs-aicp .mrs-aicp-photo>.mrs-aicp-btn{justify-self:stretch}

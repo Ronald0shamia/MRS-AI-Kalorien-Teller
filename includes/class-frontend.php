@@ -16,24 +16,24 @@ final class MRS_AICP_Frontend {
         $de = array(
             'sub' => 'Ein Foto genügt, um eine Einschätzung deiner Nährwerte zu erhalten.', 'shoot' => 'Dein Essen fotografieren', 'choose' => 'Foto auswählen', 'meal' => 'Deine Mahlzeit',
             'breakfast' => 'Frühstück', 'lunch' => 'Mittag', 'dinner' => 'Abend', 'snack' => 'Snack', 'need' => 'Bitte wähle zuerst ein Foto.', 'tip' => 'KI-Tipp', 'breakdown' => 'Nährwerte im Überblick', 'details' => 'Alle Lebensmittel',
-            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'scan' => 'Barcode fotografieren', 'code' => 'oder Nummer eingeben', 'find' => 'Suchen', 'nocode' => 'Kein Barcode erkannt. Bitte näher herangehen oder die Nummer eingeben.',
+            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'mode_camera' => 'Scanner', 'mode_upload' => 'Hochladen', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Teller fotografieren', 'mode_upload_btn' => 'Bild auswählen', 'scan' => 'Barcode fotografieren', 'code' => 'oder Nummer eingeben', 'find' => 'Suchen', 'nocode' => 'Kein Barcode erkannt. Bitte näher herangehen oder die Nummer eingeben.',
             'label' => 'Von der KI vom Etikett gelesen. Bitte mit der Packung vergleichen.', 'estimate' => 'Aus dem Foto geschätzt.', 'database' => 'Daten: Open Food Facts (ODbL)', 'serving' => 'Portion', 'package' => 'Ganze Packung', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
             'title' => 'Analysiere deinen Teller.', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Jetzt analysieren',
             'wait' => 'Dein Foto wird analysiert …', 'none' => 'Auf dem Foto wurde kein Essen erkannt.', 'error' => 'Das hat leider nicht geklappt. Bitte versuche es später erneut.',
             'badimg' => 'Dieses Bildformat kann nicht gelesen werden. Bitte nutze JPG oder PNG.', 'total' => 'Geschätzt', 'privacy' => 'Datenschutzerklärung',
             'protein' => 'Eiweiß', 'carbs' => 'Kohlenhydrate', 'fat' => 'Fett', 'confidence' => 'Sicherheit',
-            'low' => 'niedrig', 'medium' => 'mittel', 'high' => 'hoch', 'disclaimer' => 'Alle Werte sind Schätzungen aus einem Foto und keine medizinische Beratung.',
+            'low' => 'niedrig', 'medium' => 'mittel', 'high' => 'hoch', 'disclaimer' => 'Alle Angaben ohne Gewähr und keine medizinische Beratung.',
         );
         $en = array(
             'sub' => 'One photo is enough to estimate your nutrition values.', 'shoot' => 'Photograph your food', 'choose' => 'Choose photo', 'meal' => 'Your meal',
             'breakfast' => 'Breakfast', 'lunch' => 'Lunch', 'dinner' => 'Dinner', 'snack' => 'Snack', 'need' => 'Please choose a photo first.', 'tip' => 'AI tip', 'breakdown' => 'Nutrition breakdown', 'details' => 'All foods',
-            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'scan' => 'Photograph barcode', 'code' => 'or enter the number', 'find' => 'Search', 'nocode' => 'No barcode found. Move closer or enter the number.',
+            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'mode_camera' => 'Scanner', 'mode_upload' => 'Upload', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Photograph plate', 'mode_upload_btn' => 'Choose image', 'scan' => 'Photograph barcode', 'code' => 'or enter the number', 'find' => 'Search', 'nocode' => 'No barcode found. Move closer or enter the number.',
             'label' => 'Read from the label by AI. Please compare with the package.', 'estimate' => 'Estimated from the photo.', 'database' => 'Data: Open Food Facts (ODbL)', 'serving' => 'Serving', 'package' => 'Whole package', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
             'title' => 'Analyze your plate.', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
             'wait' => 'Analyzing your photo …', 'none' => 'No food was found in the photo.', 'error' => 'That did not work. Please try again later.',
             'badimg' => 'This image format cannot be read. Please use JPG or PNG.', 'total' => 'Estimated', 'privacy' => 'Privacy policy',
             'protein' => 'Protein', 'carbs' => 'Carbs', 'fat' => 'Fat', 'confidence' => 'Confidence',
-            'low' => 'low', 'medium' => 'medium', 'high' => 'high', 'disclaimer' => 'All values are estimates from a photo and not medical advice.',
+            'low' => 'low', 'medium' => 'medium', 'high' => 'high', 'disclaimer' => 'All values without guarantee and not medical advice.',
         );
         return 'en_US' === $lang ? $en : $de;
     }
@@ -62,24 +62,32 @@ final class MRS_AICP_Frontend {
             <h3><?php echo esc_html( $t['title'] ); ?></h3>
             <p><?php echo esc_html( $t['sub'] ); ?></p>
             <form>
-                <div class="mrs-aicp-drop">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                    <strong><?php echo esc_html( $t['shoot'] ); ?></strong>
+                <div class="mrs-aicp-modes" role="radiogroup">
+                    <?php $icons = array(
+                        'camera' => 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9c-5-3-6 7-1 8l1-.5 1 .5c5-1 4-11-1-8zM12 9V6.5',
+                        'upload' => 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
+                        'barcode' => 'M4 5v14M7 5v14M11 5v14M13 5v14M17 5v14M20 5v14',
+                    );
+                    foreach ( $icons as $mode => $path ) : ?>
+                        <label><input type="radio" name="mode" value="<?php echo esc_attr( $mode ); ?>" <?php echo 'camera' === $mode ? 'checked' : ''; ?>><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?php echo esc_attr( $path ); ?>"/></svg><?php echo esc_html( $t[ 'mode_' . $mode ] ); ?></span></label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="mrs-aicp-drop mrs-aicp-photo">
                     <img alt="" hidden>
-                    <label class="mrs-aicp-btn"><?php echo esc_html( $t['choose'] ); ?><input type="file" accept="image/*"></label>
+                    <label class="mrs-aicp-btn"><span><?php echo esc_html( $t['mode_camera_btn'] ); ?></span><input type="file" accept="image/*" capture="environment"></label>
+                </div>
+                <div class="mrs-aicp-drop mrs-aicp-barcode" hidden>
+                    <label class="mrs-aicp-btn"><?php echo esc_html( $t['scan'] ); ?><input type="file" accept="image/*" capture="environment"></label>
+                    <div><input type="text" inputmode="numeric" maxlength="14" placeholder="<?php echo esc_attr( $t['code'] ); ?>" aria-label="<?php echo esc_attr( $t['code'] ); ?>">
+                    <button type="button"><?php echo esc_html( $t['find'] ); ?></button></div>
                 </div>
                 <fieldset><legend><?php echo esc_html( $t['meal'] ); ?></legend>
                     <?php foreach ( array( 'breakfast' => '🌅', 'lunch' => '☀️', 'dinner' => '🌇', 'snack' => '🍪' ) as $meal => $icon ) : ?>
                         <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><i aria-hidden="true"><?php echo esc_html( $icon ); ?></i><?php echo esc_html( $t[ $meal ] ); ?></span></label>
                     <?php endforeach; ?>
                 </fieldset>
-                <div class="mrs-aicp-barcode">
-                    <label class="mrs-aicp-btn"><?php echo esc_html( $t['scan'] ); ?><input type="file" accept="image/*" capture="environment"></label>
-                    <input type="text" inputmode="numeric" maxlength="14" placeholder="<?php echo esc_attr( $t['code'] ); ?>" aria-label="<?php echo esc_attr( $t['code'] ); ?>">
-                    <button type="button"><?php echo esc_html( $t['find'] ); ?></button>
-                </div>
                 <?php if ( $s['consent_required'] ) : ?>
-                    <label><input type="checkbox" name="consent" value="1" required> <?php echo esc_html( $consent ); ?></label>
+                    <label class="mrs-aicp-consent"><input type="checkbox" name="consent" value="1" required> <?php echo esc_html( $consent ); ?></label>
                 <?php endif; ?>
                 <?php if ( $s['privacy_url'] ) : ?>
                     <a href="<?php echo esc_url( $s['privacy_url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $t['privacy'] ); ?></a>
