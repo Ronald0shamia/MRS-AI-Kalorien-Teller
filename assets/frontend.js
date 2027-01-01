@@ -16,6 +16,19 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
   };
   box.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => setMode(r.value)));
 
+  // The ad is requested once per page view, on the first analysis. Reloading it on every click is not allowed.
+  const ad = box.querySelector('.mrs-aicp-ad');
+  const showAd = () => {
+    if (!ad || !ad.hidden) return;
+    ad.hidden = false;
+    if (!document.querySelector('script[src*="adsbygoogle.js"]')) {
+      const s = add(document.head, 'script', '');
+      s.async = true; s.crossOrigin = 'anonymous';
+      s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${mrsAicp.ads.client}`;
+    }
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  };
+
   const say = (text) => { out.textContent = ''; add(out, 'p', text); };
 
   // Shrinks the photo in the browser; re-encoding also removes EXIF data such as the location.
@@ -154,7 +167,7 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!input.files[0]) { say(t.need); return; }
-    button.disabled = true; say(t.wait);
+    button.disabled = true; say(t.wait); showAd();
     try {
       let photo;
       try { photo = await shrink(input.files[0]); } catch { say(t.badimg); return; }

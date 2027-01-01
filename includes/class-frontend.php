@@ -38,6 +38,14 @@ final class MRS_AICP_Frontend {
         return 'en_US' === $lang ? $en : $de;
     }
 
+    /** Empty unless ads are enabled and both IDs are valid. */
+    private static function ads( array $s ): array {
+        if ( empty( $s['ads_enabled'] ) || ! preg_match( '/^(?:ca-)?(pub-\d{10,20})$/', trim( $s['adsense_publisher_id'] ), $m ) || ! preg_match( '/^\d{5,20}$/', trim( $s['adsense_slot_id'] ) ) ) {
+            return array();
+        }
+        return array( 'client' => 'ca-' . $m[1], 'slot' => trim( $s['adsense_slot_id'] ) );
+    }
+
     public function shortcode( $atts ): string {
         if ( ! self::allowed() ) {
             return '';
@@ -50,6 +58,7 @@ final class MRS_AICP_Frontend {
         wp_localize_script( 'mrs-aicp', 'mrsAicp', array(
             'url' => esc_url_raw( rest_url( 'mrs-ai-calorie/v1/analyze' ) ),
             'product' => esc_url_raw( rest_url( 'mrs-ai-calorie/v1/product/' ) ),
+            'ads' => self::ads( $s ),
             'zxing' => MRS_AICP_URL . 'assets/zxing.min.js?ver=0.21.3',
             // Only logged-in users need a nonce; cached pages would otherwise serve expired ones.
             'nonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
@@ -95,6 +104,12 @@ final class MRS_AICP_Frontend {
                 <button type="submit"><?php echo esc_html( $t['send'] ); ?></button>
             </form>
             <div class="mrs-aicp-result" aria-live="polite"></div>
+            <?php $ads = self::ads( $s ); if ( $ads ) : ?>
+                <aside class="mrs-aicp-ad" hidden>
+                    <span><?php echo 'en_US' === $lang ? 'Advertisements' : 'Anzeigen'; ?></span>
+                    <ins class="adsbygoogle" style="display:block" data-ad-client="<?php echo esc_attr( $ads['client'] ); ?>" data-ad-slot="<?php echo esc_attr( $ads['slot'] ); ?>" data-ad-format="auto" data-full-width-responsive="true"></ins>
+                </aside>
+            <?php endif; ?>
             <p class="mrs-aicp-note"><?php echo esc_html( $t['disclaimer'] ); ?></p>
         </div>
         <?php

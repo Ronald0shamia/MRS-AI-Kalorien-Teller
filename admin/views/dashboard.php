@@ -162,7 +162,7 @@ $check = static function ( string $name, string $label, $on ) {
         <tr><td colspan="2"><em><?php esc_html_e( 'Die Datenschutzerklärung sollte die KI-Anbieter und den kurzzeitig gespeicherten IP-Hash nennen.', 'mrs-ai-calorie-plate' ); ?></em></td></tr>
 
     <?php elseif ( 'ads' === $tab ) : ?>
-        <tr><th scope="row"><?php esc_html_e( 'Werbung', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'ads_enabled', __( 'AdSense erlauben (Ausgabe folgt)', 'mrs-ai-calorie-plate' ), $settings['ads_enabled'] ); ?></td></tr>
+        <tr><th scope="row"><?php esc_html_e( 'Werbung', 'mrs-ai-calorie-plate' ); ?></th><td><?php $check( 'ads_enabled', __( 'Anzeige beim Klick auf „Jetzt analysieren“ einblenden', 'mrs-ai-calorie-plate' ), $settings['ads_enabled'] ); ?></td></tr>
         <?php foreach ( array( 'adsense_publisher_id' => __( 'Publisher-ID', 'mrs-ai-calorie-plate' ), 'adsense_slot_id' => __( 'Anzeigen-Slot-ID', 'mrs-ai-calorie-plate' ) ) as $f => $l ) : ?>
             <tr><th scope="row"><?php echo esc_html( $l ); ?></th><td><input type="text" class="regular-text" name="mrs_aicp[<?php echo esc_attr( $f ); ?>]" value="<?php echo esc_attr( $settings[ $f ] ); ?>"></td></tr>
         <?php endforeach; ?>
