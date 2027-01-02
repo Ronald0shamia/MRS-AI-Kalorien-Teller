@@ -71,3 +71,10 @@
 .mrs-aicp-ad{margin-top:48px;padding:16px;border:1px solid #454545;border-radius:14px;min-height:120px}
 .mrs-aicp-ad>span{display:block;margin-bottom:12px;font-size:.8rem;color:var(--mute)}
 .mrs-aicp-ad:has(ins[data-ad-status="unfilled"]){display:none}
+.mrs-aicp-extra{display:grid;gap:8px;font-weight:700}
+.mrs-aicp textarea{width:100%;padding:12px;border:1px solid #666;border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-weight:400;resize:vertical}
+.mrs-aicp-share{color:var(--mute)}
+.mrs-aicp-adjust summary{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:14px 16px;border:2px solid var(--bar);border-radius:10px;font-weight:700;cursor:pointer;list-style:none}
+.mrs-aicp-adjust summary::-webkit-details-marker{display:none}
+.mrs-aicp-adjust summary::after{content:"▾";font-size:1.2rem}
+.mrs-aicp-adjust[open] summary::after{content:"▴"}

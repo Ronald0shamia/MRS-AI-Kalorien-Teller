@@ -7,6 +7,7 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
   const setMode = (mode) => {
     const isCode = mode === 'barcode';
     panel.hidden = isCode; barcode.hidden = !isCode; button.hidden = isCode;
+    box.querySelector('.mrs-aicp-extra').hidden = isCode;
     const consent = box.querySelector('.mrs-aicp-consent');
     if (consent) consent.hidden = isCode;
     if (mode === 'camera') input.setAttribute('capture', 'environment'); else input.removeAttribute('capture');
@@ -41,15 +42,16 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
     return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail()), 'image/jpeg', 0.85));
   };
 
+  let r_meal = 'lunch';
   const hour = new Date().getHours();
   const now = hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour >= 17 && hour < 22 ? 'dinner' : 'snack';
   box.querySelector(`input[value=${now}]`).checked = true;
 
-  const bar = (parent, label, level, fill) => {
+  const bar = (parent, label, text, fill) => {
     const row = add(parent, 'div', ''); row.className = 'mrs-aicp-row';
-    add(row, 'span', label); add(row, 'span', t[level]).className = 'mrs-aicp-level';
+    add(row, 'span', label); add(row, 'span', text).className = 'mrs-aicp-level';
     const track = add(row, 'div', ''); track.className = 'mrs-aicp-track';
-    add(track, 'div', '').style.width = `${Math.max(4, fill)}%`;
+    add(track, 'div', '').style.width = `${Math.min(100, Math.max(2, fill))}%`;
   };
 
   const show = (r) => {
@@ -65,7 +67,8 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
     say(t.wait);
     try {
       const url = new URL(mrsAicp.product + code, location.href);
-      url.searchParams.set('meal', new FormData(form).get('meal'));
+      r_meal = new FormData(form).get('meal');
+      url.searchParams.set('meal', r_meal);
       const res = await fetch(url, { headers: mrsAicp.nonce ? { 'X-WP-Nonce': mrsAicp.nonce } : {} });
       const r = await res.json();
       if (res.ok) show(r); else say(r.message || t.error);
@@ -97,32 +100,35 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
     add(card, 'p', t[r.source] || t.estimate).className = 'mrs-aicp-note';
     const kcal = add(card, 'p', ''); kcal.className = 'mrs-aicp-kcal';
     if (r.tip) { const tip = add(card, 'div', ''); tip.className = 'mrs-aicp-tip'; add(tip, 'strong', t.tip); add(tip, 'p', r.tip); }
-    add(card, 'h5', t.breakdown);
+    const share = add(card, 'p', ''); share.className = 'mrs-aicp-share';
+    add(card, 'h5', `${t.breakdown}: ${t.daily}`);
     const bars = add(card, 'div', '');
     add(card, 'p', t.ref).className = 'mrs-aicp-note';
     const sums = (v) => `${t.protein} ${Math.round(v.protein_g)} g, ${t.carbs} ${Math.round(v.carbs_g)} g, ${t.fat} ${Math.round(v.fat_g)} g`;
     const factors = r.items.map(() => 1);
     const update = () => {
       const sum = (key) => r.items.reduce((total, item, n) => total + (item[key] || 0) * factors[n], 0);
-      kcal.textContent = '';
-      add(kcal, 'strong', Math.round(sum('kcal')));
+      // Estimates are shown as a range; its width follows the model's confidence.
+      const spread = (item, n) => r.source !== 'estimate' && r.source ? 0 : factors[n] !== 1 ? 0.1 : ({ high: 0.1, medium: 0.2, low: 0.3 }[item.confidence] || 0.3);
+      const bound = (sign) => Math.round(r.items.reduce((total, item, n) => total + item.kcal * factors[n] * (1 + sign * spread(item, n)), 0) / 5) * 5;
+      const exact = r.source === 'database' || r.source === 'label';
       const weight = r.items.reduce((total, item, n) => total + item.grams * factors[n], 0);
-      add(kcal, 'span', r.source === 'database' ? ` kcal in ${Math.round(weight)} g` : ` kcal (${t.total.toLowerCase()})`);
+      kcal.textContent = '';
+      add(kcal, 'strong', exact ? Math.round(sum('kcal')) : `${bound(-1)}–${bound(1)}`);
+      add(kcal, 'span', exact ? ` kcal in ${Math.round(weight)} g` : ' kcal');
+      share.textContent = `≈ ${Math.round((sum('kcal') / r.ref.meal_kcal) * 100)} % ${t.of} ${t[r_meal]} (${r.ref.meal_kcal} kcal)`;
       bars.textContent = '';
       const row = (key, label) => {
         if (r.totals[key] === null) return;
-        const ratio = sum(key) / r.ref[key];
-        bar(bars, label, ratio < 0.67 ? 'low' : ratio <= 1.33 ? 'moderate' : 'high', Math.min(1, ratio / 2) * 100);
+        const percent = Math.round((sum(key) / r.ref[key]) * 100);
+        bar(bars, label, `${percent} %`, percent);
       };
-      // Protein is rated by its share of the energy, so large portions do not look protein-rich.
-      const share = sum('kcal') ? (sum('protein_g') * 4) / sum('kcal') : 0;
-      bar(bars, t.protein, share < 0.12 ? 'low' : share < 0.2 ? 'moderate' : 'high', Math.min(1, share / 0.3) * 100);
-      row('fiber_g', t.fiber);
-      if (r.processing) bar(bars, t.processing, r.processing, { low: 15, moderate: 50, high: 90 }[r.processing]);
-      row('added_sugar_g', t.sugar); row('fat_g', t.fat); row('carbs_g', t.carbs);
+      row('protein_g', t.protein); row('fiber_g', t.fiber); row('added_sugar_g', t.sugar); row('fat_g', t.fat); row('carbs_g', t.carbs);
+      if (r.processing) bar(bars, t.processing, t[r.processing], { low: 15, moderate: 50, high: 90 }[r.processing]);
     };
     const details = add(card, 'details', '');
-    add(details, 'summary', `${t.details}: ${t.adjust}`);
+    details.className = 'mrs-aicp-adjust';
+    add(details, 'summary', `✏️ ${t.adjust}`);
     const list = add(details, 'ul', '');
     r.items.forEach((item, n) => {
       const li = add(list, 'li', '');
@@ -174,6 +180,8 @@ document.querySelectorAll('.mrs-aicp').forEach((box) => {
       const data = new FormData();
       data.append('photo', photo, 'teller.jpg');
       data.append('meal', new FormData(form).get('meal'));
+      data.append('note', form.note.value.trim());
+      r_meal = new FormData(form).get('meal');
       if (form.consent && form.consent.checked) data.append('consent', '1');
       const res = await fetch(mrsAicp.url, { method: 'POST', body: data, headers: mrsAicp.nonce ? { 'X-WP-Nonce': mrsAicp.nonce } : {} });
       const r = await res.json();

@@ -3,7 +3,7 @@ Contributors: mrsdigital
 Tags: ai, nutrition, calories, food-analysis
 Requires at least: 6.2
 Requires PHP: 8.1
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPLv2 or later
 
 Modulare technische Basis für ein KI-gestütztes Kalorien- und Mahlzeitenanalyse-Tool.
@@ -21,6 +21,9 @@ Die Basis aus Version 0.1.0 enthält Plugin-Core, Aktivierungslogik, Datenbankgr
 Der Verbindungstest ruft auf Knopfdruck die Modellliste von Cloudflare (api.cloudflare.com), Google (generativelanguage.googleapis.com) oder Anthropic (api.anthropic.com) ab. Übertragen wird der hinterlegte API-Key, keine Besucherdaten.
 
 == Changelog ==
+= 0.11.0 =
+* Kalorien als Spanne, Prozentwerte, Zusatzangaben vor der Analyse, konkreter Tipp, sichtbarer Button für Portionen.
+
 = 0.10.0 =
 * AdSense-Anzeige (pagead2.googlesyndication.com) unter dem Tool, nur wenn aktiviert. Einwilligung über eine CMP erforderlich.
 

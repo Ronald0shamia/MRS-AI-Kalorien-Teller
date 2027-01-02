@@ -16,8 +16,8 @@ final class MRS_AICP_Frontend {
         $de = array(
             'sub' => 'Ein Foto genügt, um eine Einschätzung deiner Nährwerte zu erhalten.', 'shoot' => 'Dein Essen fotografieren', 'choose' => 'Foto auswählen', 'meal' => 'Deine Mahlzeit',
             'breakfast' => 'Frühstück', 'lunch' => 'Mittag', 'dinner' => 'Abend', 'snack' => 'Snack', 'need' => 'Bitte wähle zuerst ein Foto.', 'tip' => 'KI-Tipp', 'breakdown' => 'Nährwerte im Überblick', 'details' => 'Alle Lebensmittel',
-            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'mode_camera' => 'Scanner', 'mode_upload' => 'Hochladen', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Teller fotografieren', 'mode_upload_btn' => 'Bild auswählen', 'scan' => 'Barcode fotografieren', 'code' => 'oder Nummer eingeben', 'find' => 'Suchen', 'nocode' => 'Kein Barcode erkannt. Bitte näher herangehen oder die Nummer eingeben.',
-            'label' => 'Von der KI vom Etikett gelesen. Bitte mit der Packung vergleichen.', 'estimate' => 'Aus dem Foto geschätzt.', 'database' => 'Daten: Open Food Facts (ODbL)', 'serving' => 'Portion', 'package' => 'Ganze Packung', 'ref' => 'Einordnung bezogen auf deine Mahlzeit bei etwa 2.000 kcal am Tag.',
+            'fiber' => 'Ballaststoffe', 'sugar' => 'Zugesetzter Zucker', 'processing' => 'Verarbeitungsgrad', 'moderate' => 'mittel', 'adjust' => 'Portionen anpassen', 'note' => 'Was sieht man nicht auf dem Foto? (optional)', 'note_example' => 'z. B. 1 Löffel Olivenöl', 'daily' => 'Anteil am Tagesbedarf', 'of' => 'vom Richtwert für', 'mode_camera' => 'Scanner', 'mode_upload' => 'Hochladen', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Teller fotografieren', 'mode_upload_btn' => 'Bild auswählen', 'scan' => 'Barcode fotografieren', 'code' => 'oder Nummer eingeben', 'find' => 'Suchen', 'nocode' => 'Kein Barcode erkannt. Bitte näher herangehen oder die Nummer eingeben.',
+            'label' => 'Von der KI vom Etikett gelesen. Bitte mit der Packung vergleichen.', 'estimate' => 'Aus dem Foto geschätzt.', 'database' => 'Daten: Open Food Facts (ODbL)', 'serving' => 'Portion', 'package' => 'Ganze Packung', 'ref' => 'Prozentwerte bezogen auf etwa 2.000 kcal am Tag.',
             'title' => 'Analysiere deinen Teller.', 'photo' => 'Foto aufnehmen oder auswählen', 'send' => 'Jetzt analysieren',
             'wait' => 'Dein Foto wird analysiert …', 'none' => 'Auf dem Foto wurde kein Essen erkannt.', 'error' => 'Das hat leider nicht geklappt. Bitte versuche es später erneut.',
             'badimg' => 'Dieses Bildformat kann nicht gelesen werden. Bitte nutze JPG oder PNG.', 'total' => 'Geschätzt', 'privacy' => 'Datenschutzerklärung',
@@ -27,8 +27,8 @@ final class MRS_AICP_Frontend {
         $en = array(
             'sub' => 'One photo is enough to estimate your nutrition values.', 'shoot' => 'Photograph your food', 'choose' => 'Choose photo', 'meal' => 'Your meal',
             'breakfast' => 'Breakfast', 'lunch' => 'Lunch', 'dinner' => 'Dinner', 'snack' => 'Snack', 'need' => 'Please choose a photo first.', 'tip' => 'AI tip', 'breakdown' => 'Nutrition breakdown', 'details' => 'All foods',
-            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'mode_camera' => 'Scanner', 'mode_upload' => 'Upload', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Photograph plate', 'mode_upload_btn' => 'Choose image', 'scan' => 'Photograph barcode', 'code' => 'or enter the number', 'find' => 'Search', 'nocode' => 'No barcode found. Move closer or enter the number.',
-            'label' => 'Read from the label by AI. Please compare with the package.', 'estimate' => 'Estimated from the photo.', 'database' => 'Data: Open Food Facts (ODbL)', 'serving' => 'Serving', 'package' => 'Whole package', 'ref' => 'Rated for this meal within about 2,000 kcal a day.',
+            'fiber' => 'Fiber', 'sugar' => 'Added sugar', 'processing' => 'Processing level', 'moderate' => 'moderate', 'adjust' => 'Adjust portions', 'note' => 'What is not visible in the photo? (optional)', 'note_example' => 'e.g. 1 spoon of olive oil', 'daily' => 'Share of daily need', 'of' => 'of the guide value for', 'mode_camera' => 'Scanner', 'mode_upload' => 'Upload', 'mode_barcode' => 'Barcode', 'mode_camera_btn' => 'Photograph plate', 'mode_upload_btn' => 'Choose image', 'scan' => 'Photograph barcode', 'code' => 'or enter the number', 'find' => 'Search', 'nocode' => 'No barcode found. Move closer or enter the number.',
+            'label' => 'Read from the label by AI. Please compare with the package.', 'estimate' => 'Estimated from the photo.', 'database' => 'Data: Open Food Facts (ODbL)', 'serving' => 'Serving', 'package' => 'Whole package', 'ref' => 'Percentages of about 2,000 kcal a day.',
             'title' => 'Analyze your plate.', 'photo' => 'Take or choose a photo', 'send' => 'Analyze plate',
             'wait' => 'Analyzing your photo …', 'none' => 'No food was found in the photo.', 'error' => 'That did not work. Please try again later.',
             'badimg' => 'This image format cannot be read. Please use JPG or PNG.', 'total' => 'Estimated', 'privacy' => 'Privacy policy',
@@ -95,6 +95,8 @@ final class MRS_AICP_Frontend {
                         <label><input type="radio" name="meal" value="<?php echo esc_attr( $meal ); ?>"><span><?php echo esc_html( $t[ $meal ] ); ?></span></label>
                     <?php endforeach; ?>
                 </fieldset>
+                <label class="mrs-aicp-extra"><?php echo esc_html( $t['note'] ); ?>
+                    <textarea name="note" rows="2" maxlength="200" placeholder="<?php echo esc_attr( $t['note_example'] ); ?>"></textarea></label>
                 <?php $link = $s['privacy_url'] ? sprintf( '<a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $s['privacy_url'] ), esc_html( $t['privacy'] ) ) : ''; ?>
                 <?php if ( $s['consent_required'] ) : ?>
                     <label class="mrs-aicp-consent"><input type="checkbox" name="consent" value="1" required><span><?php echo esc_html( $consent ) . ( $link ? ' ' . $link : '' ); ?></span></label>
@@ -159,10 +161,9 @@ final class MRS_AICP_Frontend {
         return '';
     }
 
-    /** The meal's share of adult daily reference amounts (about 2,000 kcal). */
+    /** Adult daily reference amounts (about 2,000 kcal) and the calorie guide value of the chosen meal. */
     private static function reference( int $share ): array {
-        $daily = array( 'protein_g' => 50, 'fiber_g' => 25, 'added_sugar_g' => 50, 'fat_g' => 70, 'carbs_g' => 260 );
-        return array_map( static function ( $amount ) use ( $share ) { return $amount * max( 5, $share ) / 100; }, $daily );
+        return array( 'protein_g' => 50, 'fiber_g' => 25, 'added_sugar_g' => 50, 'fat_g' => 70, 'carbs_g' => 260, 'meal_kcal' => 20 * max( 5, $share ) );
     }
 
     public function product( WP_REST_Request $request ) {
@@ -193,7 +194,7 @@ final class MRS_AICP_Frontend {
         }
         $meal = sanitize_key( (string) $request->get_param( 'meal' ) );
         try {
-            $result = MRS_AICP_Analyzer::analyze( $file['tmp_name'], $s['default_language'], true, $meal );
+            $result = MRS_AICP_Analyzer::analyze( $file['tmp_name'], $s['default_language'], true, $meal, mb_substr( sanitize_text_field( (string) $request->get_param( 'note' ) ), 0, 200 ) );
         } finally {
             delete_option( $slot );
         }
